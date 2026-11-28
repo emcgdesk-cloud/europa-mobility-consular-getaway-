@@ -2641,6 +2641,30 @@
             renderAdminTable();
             showToast(`Timer reset to ${hours} hours for ${c.name}.`);
         }
+window.deleteClientRecord = function (passportKey) {
+  if (!passportKey || !clientDB[passportKey]) return;
+
+  const client = clientDB[passportKey];
+  const label = client.name ? `${client.name} (${passportKey})` : passportKey;
+  if (!confirm(`"${label}" ডিলিট করতে চান?`)) return;
+
+  delete clientDB[passportKey];
+  window.clientDB = clientDB;
+
+  if (typeof saveDB === "function") {
+    saveDB();
+  }
+  if (typeof renderAdminTable === "function") {
+    renderAdminTable();
+  }
+  if (typeof showToast === "function") {
+    showToast("Client deleted.");
+  }
+
+  if (typeof window.syncDeleteToFirestore === "function") {
+    window.syncDeleteToFirestore(passportKey, client);
+  }
+};
 
         function adminAddDocumentToClient() {
             const c = clientDB[managingPassport];
