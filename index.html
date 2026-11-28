@@ -736,8 +736,11 @@
                         <span>✓</span>
                         <span data-i18n="clientAssuranceBadge">OFFICIAL CONSULAR ACKNOWLEDGEMENT • 100% SUBMITTED WITHOUT ERRORS</span>
                     </div>
-                    <h2 class="font-display text-2xl sm:text-3xl font-extrabold leading-snug">
-                        <span data-i18n="clientSalutation">Dear Applicant,</span> <span id="cp-welcome-name" class="text-euGold">TANVIR AHMED CHOWDHURY</span>
+                    <div id="cp-welcome-bn-greeting" class="text-xs sm:text-sm font-bold text-euGold tracking-wide">
+                        স্বাগতম — আপনার আবেদন ডসিয়ার প্রোফাইলে আপনাকে আন্তরিক অভিনন্দন!
+                    </div>
+                    <h2 class="font-display text-2xl sm:text-3xl font-extrabold leading-snug text-white">
+                        <span>Welcome,</span> <span id="cp-welcome-name" class="text-euGold">TANVIR AHMED CHOWDHURY</span>
                     </h2>
                     <p class="text-slate-100 text-sm sm:text-base leading-relaxed" data-i18n="clientOfficialMsg">
                         We formally confirm that your European Work Authorization application and primary supporting documents have been lodged and verified 100% successfully without any discrepancies. To finalize and lock your sponsorship dossier for official approval, please review your assigned employer details below and complete the mandatory Health Declaration, Touch Fingerprint, and Live Face Match verification before the timer expires.
@@ -1026,17 +1029,17 @@
                             </div>
                         </div>
                     </div>
-<div id="cp-payment-gateway-fields" class="space-y-4">
+
                     <div class="grid md:grid-cols-2 gap-4 bg-slate-50 p-4 rounded-2xl border border-slate-200 text-xs">
                         <div class="space-y-2">
                             <label class="font-bold text-euNavy block">Select Payment Channel *</label>
                             <select id="cp-pay-channel" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2.5 font-bold text-euNavy">
-                                <option value="bKash / Nagad Mobile Merchant">📱 bKash / Nagad Mobile Banking (+880 1700-889922)</option>
-                                <option value="Hundi / Agent Settlement">🤝 Hundi / Direct Agent Settlement</option>
-                                <option value="India UPI / IMPS">🇮🇳 India UPI / GPay (emcg.eu@icici)</option>
-                                <option value="International Visa / Mastercard">💳 International Debit / Credit Card</option>
-                                <option value="EU SEPA / SWIFT Bank Transfer">🏛️ EU SEPA IBAN (DE89 3704 0044 0532 0130 00)</option>
-                                <option value="USDT TRC20 Transfer">🌐 USDT TRC20 (TQn9Y2khEsLJW1ChVWFMSMeRDow5KcbLSE)</option>
+                                <option value="bKash / Nagad Mobile Merchant" data-bn="📱 বিকাশ / নগদ মোবাইল ব্যাংকিং (+880 1700-889922)">📱 bKash / Nagad Mobile Banking (+880 1700-889922)</option>
+                                <option value="Hundi / Agent Settlement" data-bn="🤝 হুন্ডি / ডিরেক্ট এজেন্ট সেটেলমেন্ট">🤝 Hundi / Direct Agent Settlement</option>
+                                <option value="India UPI / IMPS" data-bn="🇮🇳 ইন্ডিয়া ইউপিআই / জি-পে (emcg.eu@icici)">🇮🇳 India UPI / GPay (emcg.eu@icici)</option>
+                                <option value="International Visa / Mastercard" data-bn="💳 ইন্টারন্যাশনাল ডেবিট / ক্রেডিট কার্ড">💳 International Debit / Credit Card</option>
+                                <option value="EU SEPA / SWIFT Bank Transfer" data-bn="🏛️ ইইউ সেপা আইবিএএন (DE89 3704 0044 0532 0130 00)">🏛️ EU SEPA IBAN (DE89 3704 0044 0532 0130 00)</option>
+                                <option value="USDT TRC20 Transfer" data-bn="🌐 ইউএসডিটি টিআরসি-২০ (TQn9Y2khEsLJW1ChVWFMSMeRDow5KcbLSE)">🌐 USDT TRC20 (TQn9Y2khEsLJW1ChVWFMSMeRDow5KcbLSE)</option>
                             </select>
                         </div>
                         <div class="space-y-2">
@@ -1045,13 +1048,33 @@
                         </div>
                     </div>
                 </div>
-</div>
-                <!-- Offline/Waived Payment Notice -->
-                <div id="step4-payment-waived-box" class="hidden bg-emerald-50 border-2 border-emerald-500 rounded-2xl p-5 text-center space-y-1">
-  <div class="text-lg font-extrabold text-emerald-700">Fee Paid</div>
-  <div class="text-xs text-slate-600">Your fee has been paid via another channel. No online payment is needed.</div>
-</div>
 
+                <!-- Alternative Channel / External Fee Paid Box (No Payment Method Shown) -->
+                <div id="step4-payment-waived-box" class="hidden relative overflow-hidden rounded-3xl border-2 border-emerald-400 bg-gradient-to-br from-emerald-50 via-teal-50/70 to-white p-6 shadow-md">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div class="flex items-start sm:items-center gap-4">
+                            <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-emerald-600 to-teal-600 text-white flex items-center justify-center text-2xl font-extrabold shadow-lg flex-shrink-0">
+                                ✓
+                            </div>
+                            <div class="space-y-1">
+                                <div class="inline-flex items-center gap-1.5 bg-emerald-600 text-white text-[10px] font-extrabold uppercase tracking-widest px-3 py-1 rounded-full shadow-sm">
+                                    <span>✦</span>
+                                    <span>FEE PAID • VERIFIED SETTLEMENT</span>
+                                </div>
+                                <h4 class="font-display text-lg sm:text-xl font-extrabold text-emerald-950">
+                                    ফি পেইড (FEE PAID) — আবেদন ফি সম্পন্ন হয়েছে
+                                </h4>
+                                <p class="text-xs sm:text-sm text-emerald-900/85 leading-relaxed">
+                                    আপনার আবেদন ফি অন্য মাধ্যমে সফলভাবে পরিশোধিত হয়েছে। তাই এখানে কোনো পেমেন্ট মেথড বা ট্রানজেকশন আইডি প্রয়োজন নেই — সরাসরি নিচে সাবমিট করুন।
+                                </p>
+                            </div>
+                        </div>
+                        <div class="bg-white/90 border border-emerald-200 rounded-2xl px-4 py-3 text-center sm:text-right flex-shrink-0 shadow-sm">
+                            <div class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-700">SETTLEMENT STATUS</div>
+                            <div class="font-display text-base font-extrabold text-emerald-700 mt-0.5">FEE PAID ✓</div>
+                            <div id="cp-paid-fee-badge-amt" class="text-xs font-mono font-bold text-slate-600 mt-0.5">CLEARED</div>
+                        </div>
+                    </div>
                 </div>
 
                 <!-- FINAL SUBMIT CONFIRMATION BUTTON -->
@@ -1073,7 +1096,7 @@
     <section id="admin-dashboard-view" class="hidden py-8 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
         <div class="bg-euNavy text-white rounded-3xl p-6 flex flex-wrap items-center justify-between gap-4 shadow-lg">
             <div>
-                <span class="text-[10px] font-bold uppercase trackingRICTED CONSULAR &amp; AGENCY CONTROL ROOM</span>
+                <span class="text-[10px] font-bold uppercase tracking-widest text-euGold">RESTRICTED CONSULAR &amp; AGENCY CONTROL ROOM</span>
                 <h2 class="font-display text-2xl font-extrabold">Admin Dossier Management &amp; Approval Console</h2>
             </div>
             <div class="flex items-center gap-2.5">
@@ -1246,7 +1269,7 @@
                         <label class="font-extrabold text-euNavy block mb-1">Online Payment Required?</label>
                         <select id="new-c-payreq" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 font-extrabold text-euBlue">
                             <option value="true">ON — Payment Mandatory</option>
-                            <option value="false">OFF — Paid Offline / Waived</option>
+                            <option value="false" data-bn="ফি পেইড (অন্য মাধ্যমে পেইড — কোনো মেথড আসবে না)">FEE PAID (Paid via Alternative Channel — No Payment Method)</option>
                         </select>
                     </div>
                 </div>
@@ -1396,7 +1419,6 @@
                 schengenTitle: 'Complete Directory of All 29 Schengen Countries',
                 employersTitle: 'Verified European Restaurant Chains & Corporate Employers',
                 clientAssuranceBadge: 'OFFICIAL CONSULAR ACKNOWLEDGEMENT • 100% SUBMITTED WITHOUT ERRORS',
-                clientSalutation: 'Dear Applicant,',
                 clientOfficialMsg: 'We formally confirm that your European Work Authorization application and primary supporting documents have been lodged and verified 100% successfully without any discrepancies. To finalize and lock your sponsorship dossier for official approval, please review your assigned employer details below and complete the mandatory Health Declaration, Touch Fingerprint, and Live Face Match verification before the timer expires.',
                 timerHeading: 'MANDATORY CONFIRMATION DEADLINE',
                 modalClientTitle: 'Applicant Dossier Login'
@@ -1422,7 +1444,6 @@
                 schengenTitle: 'Vollständiges Verzeichnis aller 29 Schengen-Länder',
                 employersTitle: 'Geprüfte Europäische Restaurantketten & Großunternehmen',
                 clientAssuranceBadge: 'OFFIZIELLE KONSULARISCHE BESTÄTIGUNG • 100% FEHLERFREI EINGEREICHT',
-                clientSalutation: 'Sehr geehrter Antragsteller,',
                 clientOfficialMsg: 'Wir bestätigen offiziell, dass Ihr Antrag auf europäische Arbeitserlaubnis und Ihre Dokumente zu 100 % erfolgreich ohne Mängel eingereicht wurden. Bitte schließen Sie die Gesundheitserklärung, den Fingerabdruck-Scan und den Live-Gesichtsabgleich vor Ablauf des Timers ab.',
                 timerHeading: 'VERBINDLICHE BESTÄTIGUNGSFRIST',
                 modalClientTitle: 'Bewerber-Dossier Login'
@@ -1448,7 +1469,6 @@
                 schengenTitle: 'Répertoire Complet des 29 Pays de l’Espace Schengen',
                 employersTitle: 'Chaînes de Restaurants Européennes & Entreprises Vérifiées',
                 clientAssuranceBadge: 'ACCUSÉ DE RÉCEPTION OFFICIEL • SOUMIS À 100% SANS ERREUR',
-                clientSalutation: 'Cher Candidat,',
                 clientOfficialMsg: 'Nous confirmons officiellement que votre demande d’autorisation de travail européenne a été soumise avec succès à 100 %. Veuillez compléter la déclaration de santé, l’empreinte digitale et la vérification faciale avant l’expiration du délai.',
                 timerHeading: 'DÉLAI OBLIGATOIRE DE CONFIRMATION',
                 modalClientTitle: 'Connexion au Dossier Candidat'
@@ -1474,7 +1494,6 @@
                 schengenTitle: 'Directorio Completo de los 29 Países Schengen',
                 employersTitle: 'Cadenas de Restaurantes Europeas y Empresas Verificadas',
                 clientAssuranceBadge: 'ACUSE CONSULAR OFICIAL • ENVIADO 100% SIN ERRORES',
-                clientSalutation: 'Estimado Solicitante,',
                 clientOfficialMsg: 'Confirmamos oficialmente que su solicitud de autorización de trabajo europea ha sido presentada al 100% con éxito. Complete la declaración médica, la huella dactilar y la verificación facial antes de que expire el tiempo.',
                 timerHeading: 'PLAZO OBLIGATORIO DE CONFIRMACIÓN',
                 modalClientTitle: 'Inicio de Sesión del Solicitante'
@@ -1500,7 +1519,6 @@
                 schengenTitle: 'Diretório Completo dos 29 Países do Espaço Schengen',
                 employersTitle: 'Cadeias de Restaurantes Europeias e Empresas Verificadas',
                 clientAssuranceBadge: 'CONFIRMAÇÃO CONSULAR OFICIAL • SUBMETIDO 100% SEM ERROS',
-                clientSalutation: 'Caro Candidato,',
                 clientOfficialMsg: 'Confirmamos oficialmente que a sua candidatura de autorização de trabalho europeia foi submetida com 100% de sucesso. Conclua a declaração física, impressão digital e verificação facial antes do término do prazo.',
                 timerHeading: 'PRAZO OBRIGATÓRIO DE CONFIRMAÇÃO',
                 modalClientTitle: 'Acesso ao Processo do Candidato'
@@ -1526,7 +1544,6 @@
                 schengenTitle: 'সেনজেনভুক্ত সকল ২৯টি দেশের পূর্ণাঙ্গ তালিকা',
                 employersTitle: 'ইউরোপের ভেরিফাইড রেস্টুরেন্ট চেইন ও কর্পোরেট কোম্পানিসমূহ',
                 clientAssuranceBadge: 'অফিশিয়াল কনস্যুলার স্বীকৃতি • কোন ঝামেলা ছাড়াই ১০০% সফলভাবে সাবমিট হয়েছে',
-                clientSalutation: 'সম্মানিত আবেদনকারী,',
                 clientOfficialMsg: 'আপনাকে আনুষ্ঠানিকভাবে জানানো যাচ্ছে যে, আপনার ইউরোপীয় ওয়ার্ক পারমিট আবেদন এবং প্রাথমিক ডকুমেন্টস কোনো প্রকার ঝামেলা ছাড়াই ১০০% সফলভাবে সাবমিট ও যাচাই করা হয়েছে। আপনার আবেদনটি চূড়ান্তভাবে কনফার্ম করার জন্য নিচের কোম্পানির তথ্য দেখে নির্ধারিত সময়ের মধ্যে শারীরিক তথ্য, হাতের ফিঙ্গারপ্রিন্ট এবং লাইভ ফেস ভেরিফিকেশন সম্পন্ন করুন।',
                 timerHeading: 'আবেদন কনফার্ম করার নির্ধারিত সময়সীমা',
                 modalClientTitle: 'আবেদনকারী পাসপোর্ট লগইন'
@@ -1552,7 +1569,6 @@
                 schengenTitle: 'सभी 29 शेंगेन देशों की संपूर्ण निर्देशिका',
                 employersTitle: 'सत्यापित यूरोपीय रेस्तरां चेन और कॉर्पोरेट कंपनियां',
                 clientAssuranceBadge: 'आधिकारिक कांसुलर स्वीकृति • बिना किसी त्रुटि के 100% सफल सबमिशन',
-                clientSalutation: 'प्रिय आवेदक,',
                 clientOfficialMsg: 'हम औपचारिक रूप से पुष्टि करते हैं कि आपका यूरोपीय कार्य प्राधिकरण आवेदन बिना किसी समस्या के 100% सफलतापूर्वक जमा कर दिया गया है। अंतिम पुष्टि के लिए समय समाप्त होने से पहले स्वास्थ्य घोषणा, फिंगरप्रिंट और लाइव फेस मैच पूरा करें।',
                 timerHeading: 'अनिवार्य पुष्टि समयसीमा',
                 modalClientTitle: 'आवेदक डोजियर लॉगिन'
@@ -1578,7 +1594,6 @@
                 schengenTitle: 'الدليل الكامل لجميع دول شنغن الـ 29',
                 employersTitle: 'سلاسل المطاعم الأوروبية والشركات الكبرى المعتمدة',
                 clientAssuranceBadge: 'إشعار قنصلي رسمي • تم تقديم الطلب بنجاح بنسبة 100% دون أي أخطاء',
-                clientSalutation: 'عزيزي المتقدم،',
                 clientOfficialMsg: 'نؤكد رسمياً أنه تم تقديم طلب تصريح العمل الأوروبي ومستنداتك الأساسية بنجاح بنسبة 100% دون أي ملاحظات. لتأكيد طلبك واعتماده نهائياً، يرجى مراجعة بيانات الشركة وإكمال الإقرار الصحي وبصمة الإصبع ومطابقة الوجه الحية قبل انتهاء المؤقت الزمني.',
                 timerHeading: 'الموعد النهائي الإلزامي للتأكيد',
                 modalClientTitle: 'تسجيل دخول ملف الجواز'
@@ -1596,6 +1611,15 @@
             document.querySelectorAll('[data-i18n]').forEach(el => {
                 const key = el.getAttribute('data-i18n');
                 if (dict[key]) el.textContent = dict[key];
+            });
+            document.querySelectorAll('option[data-bn]').forEach(opt => {
+                if (!opt.dataset.en) opt.dataset.en = opt.textContent;
+                opt.textContent = lang === 'bn' ? opt.dataset.bn : opt.dataset.en;
+            });
+            document.querySelectorAll('#emcg-cp-marital-group .emcg-choice-btn').forEach(btn => {
+                if (btn.dataset.en && btn.dataset.bn) {
+                    btn.textContent = '💍 ' + (lang === 'bn' ? btn.dataset.bn : btn.dataset.en);
+                }
             });
         }
 
@@ -1632,14 +1656,7 @@
             { code: 'LU', name: 'Luxembourg', flag: '🇱🇺', region: 'Western Europe', visa: 'Salaried Worker Permit', time: '6–9 Weeks', salary: '€2,650/mo', restaurants: 'Concept+Partners, Brasserie Guillaume', companies: 'Cargolux Ground, Sodexo Luxembourg' },
             { code: 'IS', name: 'Iceland', flag: '🇮🇸', region: 'Northern Europe', visa: 'Immigration Work Permit', time: '5–8 Weeks', salary: '€2,800/mo', restaurants: 'FoodCo Iceland, Grillmarkaðurinn', companies: 'Icelandair Hotels, Blue Lagoon, Samskip' },
             { code: 'LI', name: 'Liechtenstein', flag: '🇱🇮', region: 'Central Europe', visa: 'EEA Work Authorization', time: '6–9 Weeks', salary: '€3,200/mo', restaurants: 'Gasthof Löwen, Torkel Gastronomy', companies: 'Hilti Group, Ivoclar, LGT Services' }
-         { code: 'CA', name: 'Canada', flag: '🇨🇦', region: 'North America', visa: 'LMIA / Work Permit', time: '6-12 Weeks', salary: 'CAD $3,800...' },
-  { code: 'GB', name: 'United Kingdom', flag: '🇬🇧', region: 'Northern Europe', visa: 'Skilled Worker Visa', time: '3-8 Weeks', salary: '£2,400...' },
-  { code: 'US', name: 'United States', flag: '🇺🇸', region: 'North America', visa: 'H-2B / Employment Visa', time: '8-16 Weeks', salary: '$3,200...' },
-  { code: 'AU', name: 'Australia', flag: '🇦🇺', region: 'Oceania', visa: 'Skills in Demand (Subclass 482)', time: '6-12 Weeks', salary: 'AUD $5,500...' },
-  { code: 'IE', name: 'Ireland', flag: '🇮🇪', region: 'Northern Europe', visa: 'Critical Skills / General Employment Permit', time: '4-8 Weeks', salary: '€2,800...' },
-  { code: 'AE', name: 'United Arab Emirates', flag: '🇦🇪', region: 'Middle East', visa: 'UAE Employment Visa', time: '2-4 Weeks', salary: 'AED 4,500...' }
-
-       ];
+        ];
 
         // =====================================================================
         // 3. CLIENT DOSSIER DATABASE (PERSISTED IN LOCALSTORAGE)
@@ -1655,7 +1672,7 @@
                     name: 'TANVIR AHMED CHOWDHURY',
                     nationality: 'Bangladesh',
                     religion: 'Islam',
-                    maritalStatus: 'Unmarried (অবিবাহিত)',
+                    maritalStatus: 'Unmarried',
                     dateOfBirth: '1998-05-14',
                     mobileNumber: '+880 1711-223344',
                     permanentAddress: 'House 14, Road 07, Dhanmondi, Dhaka-1205, Bangladesh',
@@ -1764,7 +1781,16 @@
             window.__emcgToastTimer = setTimeout(() => el.classList.add('hidden'), 4000);
         }
 
+        
+        const extraGlobalCountries = [{"code": "CA", "name": "Canada", "flag": "🇨🇦", "region": "Global Work & Mobility", "visa": "LMIA / Work Permit & PR Pathway", "time": "6–12 Weeks", "salary": "$3,400 CAD/mo", "restaurants": "Tim Hortons Hospitality, Earls Kitchen, Joey Restaurants", "companies": "Loblaws Supply Chain, CN Rail Logistics, Maple Leaf Foods"}, {"code": "GB", "name": "United Kingdom", "flag": "🇬🇧", "region": "Global Work & Mobility", "visa": "Skilled Worker / Health & Care Visa", "time": "3–8 Weeks", "salary": "£2,450/mo", "restaurants": "Dishoom Group, Wahaca, Honest Burgers", "companies": "NHS & Care Logistics, Ocado Group, Tesco Supply"}, {"code": "AE", "name": "United Arab Emirates", "flag": "🇦🇪", "region": "Global Work & Mobility", "visa": "UAE Employment Residence Visa", "time": "2–4 Weeks", "salary": "AED 3,800/mo", "restaurants": "Jumeirah Dining, Majid Al Futtaim F&B, Americana", "companies": "DP World Logistics, Emirates Catering, Emaar Hospitality"}, {"code": "QA", "name": "Qatar", "flag": "🇶🇦", "region": "Global Work & Mobility", "visa": "Qatar Work Residence Permit", "time": "3–5 Weeks", "salary": "QAR 3,600/mo", "restaurants": "Qatar Duty Free Dining, Sharq Village Culinary", "companies": "Hamad Port Logistics, Mowasalat, Katara Hospitality"}, {"code": "SA", "name": "Saudi Arabia", "flag": "🇸🇦", "region": "Global Work & Mobility", "visa": "KSA Work Visa (Qiwa / Musaned)", "time": "3–6 Weeks", "salary": "SAR 4,200/mo", "restaurants": "Al Tazaj, Kudu Group, Herfy Food Services", "companies": "NEOM Logistics, Aramco Contractors, Rotana KSA"}, {"code": "AU", "name": "Australia", "flag": "🇦🇺", "region": "Global Work & Mobility", "visa": "Subclass 482 / 494 Skilled Work", "time": "6–10 Weeks", "salary": "AUD 4,800/mo", "restaurants": "Merivale Hospitality, Rockpool Dining, Grill'd", "companies": "Woolworths Logistics, Toll Group, Crown Resorts"}, {"code": "JP", "name": "Japan", "flag": "🇯🇵", "region": "Global Work & Mobility", "visa": "Specified Skilled Worker (SSW)", "time": "6–10 Weeks", "salary": "¥245,000/mo", "restaurants": "Sushiro Group, Skylark Holdings, Wagamama JP", "companies": "Yamato Transport, Seven-Eleven Logistics, Prince Hotels"}, {"code": "KR", "name": "South Korea", "flag": "🇰🇷", "region": "Global Work & Mobility", "visa": "E-9 / E-7 Work Visa", "time": "5–8 Weeks", "salary": "₩2,750,000/mo", "restaurants": "CJ Foodville, Lotte GRS, Paris Baguette KR", "companies": "CJ Logistics, Hyundai Glovis, Shilla Hotels"}];
+        extraGlobalCountries.slice().reverse().forEach(ec => {
+            if (!schengenStates.some(s => s.name === ec.name)) {
+                schengenStates.unshift(ec);
+            }
+        });
+
         function populateCountryDropdowns() {
+
             const empSel = document.getElementById('employer-country-select');
             const newCSel = document.getElementById('new-c-country');
             schengenStates.forEach(s => {
@@ -1956,7 +1982,9 @@
             document.getElementById('cp-nationality').textContent = c.nationality;
             document.getElementById('cp-country').textContent = `${c.flag || '🇪🇺'} ${c.country}`;
             document.getElementById('cp-visa-type').textContent = c.visaType;
-            document.getElementById('cp-pay-mode-label').textContent = c.paymentRequired ? `Required (${c.feeAmount})` : 'Settled / Waived by Admin';
+            document.getElementById('cp-pay-mode-label').textContent = c.paymentRequired ? `Required (${c.feeAmount})` : 'ফি পেইড (FEE PAID)';
+            const paidAmtEl = document.getElementById('cp-paid-fee-badge-amt');
+            if (paidAmtEl) paidAmtEl.textContent = c.feeAmount ? `${c.feeAmount} • CLEARED` : 'CLEARED';
 
             const imgEl = document.getElementById('cp-photo-img');
             const phEl = document.getElementById('cp-photo-placeholder');
@@ -2297,7 +2325,7 @@
 
             emcgSyncClientAccountEditor();
 
-            let trxInfo = 'WAIVED / SETTLED OFFLINE BY ADMIN';
+            let trxInfo = 'ফি পেইড (FEE PAID — External / Alternative Settlement)';
             if (c.paymentRequired) {
                 const trx = document.getElementById('cp-pay-trxid').value.trim();
                 const ch = document.getElementById('cp-pay-channel').value;
@@ -3537,7 +3565,12 @@ Enter rejection reason:`,
     <script id="emcg-patch-9-script">
         (function () {
             const religionsList = ['Islam', 'Hinduism', 'Christianity', 'Buddhism', 'Sikhism', 'Judaism', 'Jainism', 'Baháʼí', 'Other / Non-Religious'];
-            const maritalOptions = ['Unmarried (অবিবাহিত)', 'Married (বিবাহিত)', 'Divorced', 'Widowed'];
+            const maritalOptions = [
+                { value: 'Unmarried', en: 'Unmarried', bn: 'অবিবাহিত' },
+                { value: 'Married', en: 'Married', bn: 'বিবাহিত' },
+                { value: 'Divorced', en: 'Divorced', bn: 'তালাকপ্রাপ্ত' },
+                { value: 'Widowed', en: 'Widowed', bn: 'বিধবা / বিপত্নীক' }
+            ];
             const presetDobList = ['1995-04-12', '1997-08-23', '1998-11-05', '1999-02-18', '2000-06-30', '2001-09-14'];
             const presetAddressList = [
                 'House 14, Road 07, Dhanmondi, Dhaka-1205, Bangladesh',
@@ -3739,13 +3772,16 @@ Enter rejection reason:`,
                 });
 
                 const marGroup = card.querySelector('#emcg-cp-marital-group');
+                const activeLang = localStorage.getItem('emcg_lang') || 'en';
                 maritalOptions.forEach((m) => {
                     const btn = document.createElement('button');
                     btn.type = 'button';
-                    btn.dataset.val = m;
+                    btn.dataset.val = m.value;
+                    btn.dataset.en = m.en;
+                    btn.dataset.bn = m.bn;
                     btn.className = 'emcg-choice-btn';
-                    btn.textContent = '💍 ' + m;
-                    btn.addEventListener('click', () => window.emcgSelectMaritalStatus(m, btn));
+                    btn.textContent = '💍 ' + (activeLang === 'bn' ? m.bn : m.en);
+                    btn.addEventListener('click', () => window.emcgSelectMaritalStatus(m.value, btn));
                     marGroup.appendChild(btn);
                 });
 
@@ -3796,10 +3832,10 @@ Enter rejection reason:`,
                         <div class="space-y-0.5">
                             <div class="text-xs font-extrabold text-euEmerald flex items-center gap-1.5">
                                 <span>🎉</span>
-                                <span>আপনার পার্সোনাল ইউরোপ পোর্টফোলিও প্রস্তুত — স্বাগতম, ${escapeText(nameText)}!</span>
+                                <span>Personal Dossier Ready — Welcome, ${escapeText(nameText)}!</span>
                             </div>
                             <div class="text-[11px] text-slate-600">
-                                এডমিন থেকে তৈরি ও আপলোডকৃত আপনার প্রোফাইল, কোম্পানির সুযোগ-সুবিধা এবং ডকুমেন্টস নিচে সুন্দরভাবে সাজানো আছে।
+                                Your profile, sponsoring employer details, and verified documents are organized below.
                             </div>
                         </div>
                         <div class="flex flex-wrap items-center gap-2">
@@ -3813,5 +3849,121 @@ Enter rejection reason:`,
             };
         })();
     </script>
+
+  <!-- Firebase Firestore Live Sync (/clients/{passportNumber}) -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import {
+      getFirestore, collection, doc, setDoc, getDocs, onSnapshot
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyB-x_oSFXujS9lW_vKLMZYt_HkNwFZdepQ",
+      authDomain: "europa-mobility-consular.firebaseapp.com",
+      projectId: "europa-mobility-consular",
+      storageBucket: "europa-mobility-consular.firebasestorage.app",
+      messagingSenderId: "1025473627840",
+      appId: "1:1025473627840:web:aeba9bbf8ab560f08e8f25",
+      measurementId: "G-8HJEP95JFX"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+    const clientsCol = collection(db, "clients");
+
+    let isRemoteSync = false;
+
+    function sanitizePassportId(raw) {
+      return String(raw || "").trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "");
+    }
+
+    async function pushClientDoc(clientObj) {
+      if (!clientObj) return;
+      const docId = sanitizePassportId(clientObj.passport || clientObj.passportNumber);
+      if (!docId) return;
+      try {
+        await setDoc(doc(db, "clients", docId), {
+          ...clientObj,
+          passport: docId,
+          passportNumber: docId,
+          updatedAt: new Date().toISOString()
+        }, { merge: true });
+      } catch (e) {
+        console.error("Firestore write error:", e);
+      }
+    }
+
+    async function pushAllClientsToFirestore() {
+      const map = window.clientDB || {};
+      const entries = Object.values(map);
+      for (const c of entries) {
+        await pushClientDoc(c);
+      }
+    }
+
+    const prevSave = window.saveDB;
+    window.saveDB = function () {
+      if (typeof prevSave === "function") prevSave();
+      if (!isRemoteSync && window.clientDB) {
+        Object.values(window.clientDB).forEach((c) => pushClientDoc(c));
+      }
+    };
+
+    (async () => {
+      try {
+        const initialSnap = await getDocs(clientsCol);
+        if (initialSnap.empty && window.clientDB) {
+          await pushAllClientsToFirestore();
+        }
+      } catch (e) {
+        console.error("Initial Firestore check error:", e);
+      }
+
+      onSnapshot(clientsCol, (snap) => {
+        isRemoteSync = true;
+        try {
+          const currentMap = Object.assign({}, window.clientDB || {});
+          snap.forEach((docSnap) => {
+            const data = docSnap.data() || {};
+            const key = sanitizePassportId(data.passport || data.passportNumber || docSnap.id);
+            if (key) {
+              currentMap[key] = Object.assign({}, currentMap[key] || {}, data, {
+                passport: key,
+                passportNumber: key
+              });
+            }
+          });
+
+          window.clientDB = currentMap;
+          if (typeof clientDB !== "undefined") {
+            Object.keys(clientDB).forEach((k) => delete clientDB[k]);
+            Object.assign(clientDB, currentMap);
+          }
+
+          try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(currentMap));
+          } catch (e) {}
+
+          const adminView = document.getElementById("admin-dashboard-view");
+          if (adminView && !adminView.classList.contains("hidden") && typeof renderAdminTable === "function") {
+            renderAdminTable();
+          }
+
+          const clientView = document.getElementById("client-profile-view");
+          const activePass = sanitizePassportId(window.activeClientPassport);
+          if (clientView && !clientView.classList.contains("hidden") && activePass && currentMap[activePass]) {
+            if (typeof updateStatusUI === "function") {
+              updateStatusUI(currentMap[activePass]);
+            }
+          }
+        } finally {
+          isRemoteSync = false;
+        }
+      }, (err) => {
+        console.error("Firestore snapshot listener error:", err);
+      });
+    })();
+  </script>
+
 </body>
 </html>
