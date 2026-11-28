@@ -2457,8 +2457,12 @@
                     <td class="py-3.5 px-4 text-right space-x-1.5">
                         <button type="button" onclick="openManageClientModal('${c.passport}')" class="bg-euNavy hover:bg-euBlue text-white font-bold px-3 py-1.5 rounded-lg text-[11px] cursor-pointer">
                             Manage / Approve
-                        </button>
+                     
+                       </button>
+                       <button type="button" onclick="deleteClientRecord('${c.passport}')" class="px-2 py-1 rounded bg-red-600 text-white text-xs font-bold hover:bg-red-700">Delete</button>
+
                     </td>
+                 
                 </tr>
             `).join('');
 
