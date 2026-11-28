@@ -3927,6 +3927,23 @@ Enter rejection reason:`,
     }
   }
 }
+window.syncDeleteToFirestore = async function (passportKey, clientData) {
+  try {
+    const rawKey = passportKey || (clientData && (clientData.passport || clientData.passportNumber));
+    if (!rawKey) return;
+
+    const docId = typeof sanitizePassportId === "function"
+      ? sanitizePassportId(rawKey)
+      : String(rawKey).trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "");
+
+    if (!docId) return;
+
+    await deleteDoc(doc(db, "clients", docId));
+    console.log("Deleted from Firestore clients:", docId);
+  } catch (err) {
+    console.error("Firestore delete error:", err);
+  }
+};
 
     async function pushAllClientsToFirestore() {
       const map = window.clientDB || {};
