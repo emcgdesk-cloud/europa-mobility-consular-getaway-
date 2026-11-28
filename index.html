@@ -3878,20 +3878,26 @@ Enter rejection reason:`,
     }
 
     async function pushClientDoc(clientObj) {
-      if (!clientObj) return;
-      const docId = sanitizePassportId(clientObj.passport || clientObj.passportNumber);
-      if (!docId) return;
-      try {
-        await setDoc(doc(db, "clients", docId), {
-          ...clientObj,
-          passport: docId,
-          passportNumber: docId,
-          updatedAt: new Date().toISOString()
-        }, { merge: true });
-      } catch (e) {
-        console.error("Firestore write error:", e);
-      }
+  if (!clientObj) return;
+  const docId = sanitizePassportId(clientObj.passport || clientObj.passportNumber);
+  if (!docId) return;
+  try {
+    await setDoc(doc(db, "clients", docId), {
+      ...clientObj,
+      passport: docId,
+      passportNumber: docId,
+      updatedAt: new Date().toISOString()
+    }, { merge: true });
+    if (typeof showToast === "function") {
+      showToast("Synced to Cloud: " + docId);
     }
+  } catch (e) {
+    console.error("Firestore write error:", e);
+    if (typeof showToast === "function") {
+      showToast("Cloud Sync Error: " + e.message);
+    }
+  }
+}
 
     async function pushAllClientsToFirestore() {
       const map = window.clientDB || {};
