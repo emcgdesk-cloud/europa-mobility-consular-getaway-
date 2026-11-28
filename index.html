@@ -1718,9 +1718,7 @@
             try {
                 const raw = localStorage.getItem(STORAGE_KEY);
                 clientDB = raw ? JSON.parse(raw) : getDefaultClients();
-                if (!clientDB['A08492715']) {
-                    clientDB['A08492715'] = getDefaultClients()['A08492715'];
-                }
+               
                 window.clientDB = clientDB;
                 saveDB();
             } catch (e) {
