@@ -3955,7 +3955,6 @@ window.syncDeleteToFirestore = async function (passportKey, clientData) {
     window.saveDB = function () {
       if (typeof prevSave === "function") prevSave();
       if (!isRemoteSync && window.clientDB) {
-        Object.values(window.clientDB).forEach((c) => pushClientDoc(c));
       }
     };
 
@@ -3972,7 +3971,7 @@ window.syncDeleteToFirestore = async function (passportKey, clientData) {
       onSnapshot(clientsCol, (snap) => {
         isRemoteSync = true;
         try {
-          const currentMap = Object.assign({}, window.clientDB || {});
+          const currentMap = {};
           snap.forEach((docSnap) => {
             const data = docSnap.data() || {};
             const key = sanitizePassportId(data.passport || data.passportNumber || docSnap.id);
