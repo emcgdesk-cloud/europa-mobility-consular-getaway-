@@ -2648,10 +2648,6 @@ window.deleteClientRecord = function (passportKey) {
 
   delete clientDB[passportKey];
   window.clientDB = clientDB;
-
-  if (typeof saveDB === "function") {
-    saveDB();
-  }
   if (typeof renderAdminTable === "function") {
     renderAdminTable();
   }
