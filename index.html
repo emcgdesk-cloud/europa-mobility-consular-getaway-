@@ -3951,6 +3951,8 @@ window.syncDeleteToFirestore = async function (passportKey, clientData) {
     window.saveDB = function () {
       if (typeof prevSave === "function") prevSave();
       if (!isRemoteSync && window.clientDB) {
+          pushAllClientsToFirestore();
+
       }
     };
 
