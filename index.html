@@ -2537,7 +2537,6 @@
                         { title: '1. Passport & Bio-Data Verified Copy', note: 'Submitted & Pre-Verified by Admin', date: new Date().toISOString().slice(0, 10) }
                     ]
                 };
-                saveDB();
                 closeModal('create-client-modal');
                 renderAdminTable();
                 showToast(`Created profile for ${name} (Passport: ${passport}, PIN: ${pin})`);
@@ -2549,6 +2548,8 @@
                 reader.readAsDataURL(photoInput.files[0]);
             } else {
                 finalizeSave('');
+                saveDB();
+
             }
         }
 
