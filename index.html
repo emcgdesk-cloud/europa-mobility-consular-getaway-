@@ -2540,6 +2540,7 @@
                 closeModal('create-client-modal');
                 renderAdminTable();
                 showToast(`Created profile for ${name} (Passport: ${passport}, PIN: ${pin})`);
+                saveDB();
             };
 
             if (photoInput.files && photoInput.files[0]) {
