@@ -4413,8 +4413,10 @@ window.syncDeleteToFirestore = async function (passportKey, clientData) {
     errEl.textContent = msg;
     errEl.style.display = "block";
   }
+  function handleVaultLogin(e) {
+    if (e && typeof e.preventDefault === "function") e.preventDefault();
+    if (e && typeof e.stopPropagation === "function") e.stopPropagation();
 
-  function handleVaultLogin() {
     const passInput = cleanText(document.getElementById("emcg-vault-passport-input")?.value);
     const refInput = cleanText(document.getElementById("emcg-vault-ref-input")?.value);
 
@@ -4438,10 +4440,20 @@ window.syncDeleteToFirestore = async function (passportKey, clientData) {
     }
 
     const errEl = document.getElementById("emcg-vault-login-error");
-    if (errEl) errEl.style.display = "none";
+    if (errEl) {
+      errEl.style.display = "none";
+      errEl.textContent = "";
+    }
 
     activeVaultPassport = found.key;
-    renderVaultProfileSummary(found.client, found.key, refInput);
+    try {
+      renderVaultProfileSummary(found.client, found.key, refInput);
+    } catch (err) {
+      const loginBox = document.getElementById("emcg-vault-login-box");
+      const profileBox = document.getElementById("emcg-vault-profile-box");
+      if (loginBox) loginBox.style.display = "none";
+      if (profileBox) profileBox.style.display = "block";
+    }
   }
 
   function renderVaultProfileSummary(client, key, enteredRef) {
