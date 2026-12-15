@@ -4954,20 +4954,7 @@ window.syncDeleteToFirestore = async function (passportKey, clientData) {
     ensureVaultModalAndMenu();
     wrapOpenManageClientModal();
     installMediaProtection();
-
-    const observer = new MutationObserver(() => {
-      ensureVaultModalAndMenu();
-      wrapOpenManageClientModal();
-      if (activeVaultPassport) {
-        const found = findClientByPassport(activeVaultPassport);
-        const profileBox = document.getElementById("emcg-vault-profile-box");
-        if (found && found.client && profileBox && profileBox.style.display === "block") {
-          renderVaultProfileSummary(found.client, found.key, found.client.refNo || "");
-        }
-      }
-    });
-
-    observer.observe(document.body, { childList: true, subtree: true });
+      
   }
 
   if (document.readyState === "loading") {
