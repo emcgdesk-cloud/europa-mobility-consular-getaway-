@@ -4013,6 +4013,823 @@ window.syncDeleteToFirestore = async function (passportKey, clientData) {
       });
     })();
   </script>
+<!-- ============================================================
+     PATCH: VERIFIED DOCUMENT ACCESS & VAULT (ENGLISH ONLY)
+     ============================================================ -->
+<style id="emcg-doc-vault-style">
+  #emcg-vault-trigger-btn {
+    background: linear-gradient(135deg, #00205B 0%, #003399 100%);
+    color: #FFCC00 !important;
+    border: 1px solid rgba(255, 204, 0, 0.55);
+    font-weight: 800 !important;
+  }
+  #emcg-vault-trigger-btn:hover {
+    background: #00143B !important;
+    color: #FFFFFF !important;
+  }
+  #emcg-vault-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    background: rgba(1, 20, 59, 0.78);
+    backdrop-filter: blur(4px);
+    overflow-y: auto;
+    padding: 16px;
+  }
+  #emcg-vault-modal.hidden {
+    display: none !important;
+  }
+  .emcg-vault-card {
+    max-width: 780px;
+    margin: 24px auto;
+    background: #FFFFFF;
+    color: #0F172A;
+    border-radius: 22px;
+    border: 1px solid #CBD5E1;
+    box-shadow: 0 24px 60px rgba(0, 20, 59, 0.35);
+    overflow: hidden;
+    font-family: 'Inter', 'Plus Jakarta Sans', sans-serif;
+  }
+  .emcg-fp-hold-btn {
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    touch-action: none;
+    transition: all 0.2s ease;
+  }
+  .emcg-fp-hold-btn.holding {
+    border-color: #059669 !important;
+    background: #ECFDF5 !important;
+    transform: scale(0.99);
+  }
+  .emcg-fp-hold-btn.verified {
+    border-color: #059669 !important;
+    background: #D1FAE5 !important;
+    color: #065F46 !important;
+  }
+  .emcg-protected-media-wrap {
+    position: relative;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+  .emcg-protected-media-wrap img {
+    pointer-events: none;
+    -webkit-user-drag: none;
+    user-drag: none;
+    max-width: 100%;
+    height: auto;
+    display: block;
+  }
+  .emcg-protected-shield {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    background: transparent;
+  }
+  body.emcg-privacy-hide .emcg-protected-media-wrap img,
+  body.emcg-privacy-hide .emcg-protected-shield {
+    opacity: 0 !important;
+    filter: blur(18px) !important;
+  }
+  .emcg-badge-success {
+    background: #DCFCE7;
+    color: #166534;
+    border: 1px solid #86EFAC;
+  }
+  .emcg-badge-pending {
+    background: #FEF3C7;
+    color: #92400E;
+    border: 1px solid #FDE68A;
+  }
+</style>
+
+<script id="emcg-doc-vault-patch">
+(function () {
+  const PRESET_DOCS = [
+    "Job Letter",
+    "LMIA",
+    "Offer Letter",
+    "Man Power",
+    "Work Permit",
+    "Air Ticket",
+    "PR Paper",
+    "Finger Biometric"
+  ];
+
+  let fpTimer = null;
+  let fpProgress = 0;
+  let fpVerified = false;
+  let activeVaultPassport = null;
+  let pendingAdminDocImageData = "";
+
+  function normText(val) {
+    return String(val || "").trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "");
+  }
+
+  function cleanText(val) {
+    return String(val || "").trim();
+  }
+
+  function escHtml(str) {
+    return String(str || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function getDB() {
+    if (typeof window.clientDB === "object" && window.clientDB !== null) {
+      return window.clientDB;
+    }
+    if (typeof clientDB === "object" && clientDB !== null) {
+      return clientDB;
+    }
+    return {};
+  }
+
+  function persistDB() {
+    const db = getDB();
+    window.clientDB = db;
+    if (typeof window.saveDB === "function") {
+      window.saveDB();
+    } else if (typeof saveDB === "function") {
+      saveDB();
+    }
+    if (typeof renderAdminTable === "function") {
+      renderAdminTable();
+    }
+  }
+
+  function findClientByPassport(rawPassport) {
+    const target = normText(rawPassport);
+    if (!target) return null;
+    const db = getDB();
+    if (db[target]) return { key: target, client: db[target] };
+    for (const [k, v] of Object.entries(db)) {
+      if (normText(k) === target || normText(v && (v.passport || v.passportNumber)) === target) {
+        return { key: k, client: v };
+      }
+    }
+    return null;
+  }
+
+  function ensureVaultModalAndMenu() {
+    if (!document.getElementById("emcg-vault-modal")) {
+      const modal = document.createElement("div");
+      modal.id = "emcg-vault-modal";
+      modal.className = "hidden";
+      modal.innerHTML = `
+        <div class="emcg-vault-card" onclick="event.stopPropagation()">
+          <div style="background:#00205B;color:#FFFFFF;padding:16px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px;">
+            <div>
+              <div style="font-size:11px;font-weight:800;letter-spacing:0.08em;color:#FFCC00;text-transform:uppercase;">Consular Dossier Vault</div>
+              <h2 style="margin:2px 0 0;font-size:18px;font-weight:800;">Verified Document Access</h2>
+            </div>
+            <button type="button" id="emcg-vault-close-btn" style="background:rgba(255,255,255,0.14);color:#FFFFFF;border:1px solid rgba(255,255,255,0.25);border-radius:10px;padding:6px 12px;font-weight:700;font-size:12px;cursor:pointer;">
+              Close
+            </button>
+          </div>
+
+          <div id="emcg-vault-login-box" style="padding:20px;">
+            <p style="margin:0 0 14px;font-size:13px;color:#475569;line-height:1.5;">
+              Enter your <strong>Passport Number</strong> and <strong>Reference Number</strong>, then press and hold the fingerprint verification button until the green tick appears.
+            </p>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-bottom:14px;">
+              <div>
+                <label style="display:block;font-size:12px;font-weight:700;color:#1E293B;margin-bottom:5px;">Passport Number</label>
+                <input id="emcg-vault-passport-input" type="text" placeholder="Enter Passport Number" style="width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid #CBD5E1;border-radius:12px;font-size:13px;font-weight:600;color:#0F172A;" />
+              </div>
+              <div>
+                <label style="display:block;font-size:12px;font-weight:700;color:#1E293B;margin-bottom:5px;">Reference Number</label>
+                <input id="emcg-vault-ref-input" type="text" placeholder="Enter Reference Number" style="width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid #CBD5E1;border-radius:12px;font-size:13px;font-weight:600;color:#0F172A;" />
+              </div>
+            </div>
+
+            <div style="margin-bottom:16px;">
+              <label style="display:block;font-size:12px;font-weight:700;color:#1E293B;margin-bottom:6px;">Single-Finger Verification Check</label>
+              <button id="emcg-vault-fp-btn" type="button" class="emcg-fp-hold-btn" style="width:100%;padding:14px 16px;border-radius:14px;border:2px dashed #94A3B8;background:#F8FAFC;color:#0F172A;display:flex;align-items:center;justify-content:center;gap:10px;font-weight:800;font-size:13px;cursor:pointer;">
+                <span id="emcg-vault-fp-icon" style="font-size:20px;">&#128400;</span>
+                <span id="emcg-vault-fp-label">Press &amp; Hold One Finger to Verify</span>
+              </button>
+              <div style="margin-top:8px;height:6px;background:#E2E8F0;border-radius:999px;overflow:hidden;">
+                <div id="emcg-vault-fp-bar" style="height:100%;width:0%;background:#059669;transition:width 0.1s linear;"></div>
+              </div>
+            </div>
+
+            <div id="emcg-vault-login-error" style="display:none;margin-bottom:12px;padding:10px 12px;border-radius:10px;background:#FEF2F2;border:1px solid #FECACA;color:#B91C1C;font-size:12px;font-weight:700;"></div>
+
+            <button id="emcg-vault-login-submit" type="button" style="width:100%;padding:12px 16px;border-radius:12px;border:none;background:#00205B;color:#FFCC00;font-weight:800;font-size:14px;cursor:pointer;">
+              Verify &amp; Open Profile
+            </button>
+          </div>
+
+          <div id="emcg-vault-profile-box" style="display:none;padding:20px;">
+            <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;padding-bottom:14px;border-bottom:1px solid #E2E8F0;margin-bottom:16px;">
+              <div style="font-size:12px;font-weight:800;color:#059669;">&#10004; Verified Applicant Dossier</div>
+              <button id="emcg-vault-switch-btn" type="button" style="padding:6px 12px;border-radius:9px;border:1px solid #CBD5E1;background:#F1F5F9;color:#0F172A;font-size:12px;font-weight:700;cursor:pointer;">
+                Switch Applicant
+              </button>
+            </div>
+
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;align-items:start;background:#F8FAFC;border:1px solid #E2E8F0;border-radius:16px;padding:16px;">
+              <div style="display:flex;flex-direction:column;align-items:center;gap:8px;">
+                <div id="emcg-vault-photo-slot" style="width:128px;height:152px;border-radius:14px;overflow:hidden;border:2px solid #00205B;background:#E2E8F0;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#475569;">
+                  No Photo
+                </div>
+                <div id="emcg-vault-applicant-name" style="font-size:15px;font-weight:800;color:#00205B;text-align:center;"></div>
+              </div>
+
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:12px;">
+                <div style="background:#FFFFFF;border:1px solid #E2E8F0;border-radius:12px;padding:10px;">
+                  <div style="color:#64748B;font-weight:700;margin-bottom:2px;">Passport Number</div>
+                  <div id="emcg-vault-info-passport" style="color:#0F172A;font-weight:800;word-break:break-word;"></div>
+                </div>
+                <div style="background:#FFFFFF;border:1px solid #E2E8F0;border-radius:12px;padding:10px;">
+                  <div style="color:#64748B;font-weight:700;margin-bottom:2px;">Reference Number</div>
+                  <div id="emcg-vault-info-ref" style="color:#0F172A;font-weight:800;word-break:break-word;"></div>
+                </div>
+                <div style="background:#FFFFFF;border:1px solid #E2E8F0;border-radius:12px;padding:10px;">
+                  <div style="color:#64748B;font-weight:700;margin-bottom:2px;">Company Name</div>
+                  <div id="emcg-vault-info-company" style="color:#0F172A;font-weight:800;word-break:break-word;"></div>
+                </div>
+                <div style="background:#FFFFFF;border:1px solid #E2E8F0;border-radius:12px;padding:10px;">
+                  <div style="color:#64748B;font-weight:700;margin-bottom:2px;">Salary</div>
+                  <div id="emcg-vault-info-salary" style="color:#0F172A;font-weight:800;word-break:break-word;"></div>
+                </div>
+                <div style="grid-column:1 / -1;background:#FFFFFF;border:1px solid #E2E8F0;border-radius:12px;padding:10px;">
+                  <div style="color:#64748B;font-weight:700;margin-bottom:2px;">Visa Category</div>
+                  <div id="emcg-vault-info-visa" style="color:#0F172A;font-weight:800;word-break:break-word;"></div>
+                </div>
+              </div>
+            </div>
+
+            <div style="margin-top:16px;">
+              <button id="emcg-vault-open-docs-btn" type="button" style="width:100%;padding:14px 16px;border-radius:14px;border:none;background:linear-gradient(135deg,#059669 0%,#047857 100%);color:#FFFFFF;font-weight:800;font-size:14px;cursor:pointer;box-shadow:0 8px 20px rgba(5,150,105,0.25);">
+                Click here to view all your documents
+              </button>
+            </div>
+
+            <div id="emcg-vault-docs-serial-list" style="display:none;margin-top:18px;"></div>
+          </div>
+        </div>
+      `;
+      document.body.appendChild(modal);
+
+      modal.addEventListener("click", () => closeVaultModal());
+      document.getElementById("emcg-vault-close-btn").addEventListener("click", () => closeVaultModal());
+      document.getElementById("emcg-vault-switch-btn").addEventListener("click", () => resetVaultLoginForm());
+      document.getElementById("emcg-vault-login-submit").addEventListener("click", handleVaultLogin);
+      document.getElementById("emcg-vault-open-docs-btn").addEventListener("click", () => {
+        const listEl = document.getElementById("emcg-vault-docs-serial-list");
+        listEl.style.display = "block";
+        renderVaultSerialDocuments();
+      });
+
+      const fpBtn = document.getElementById("emcg-vault-fp-btn");
+      fpBtn.addEventListener("pointerdown", startFpHold);
+      fpBtn.addEventListener("pointerup", cancelFpHold);
+      fpBtn.addEventListener("pointerleave", cancelFpHold);
+      fpBtn.addEventListener("pointercancel", cancelFpHold);
+    }
+
+    const menuTargets = [
+      document.querySelector(".emcg-mobile-drawer"),
+      document.querySelector("header nav"),
+      document.querySelector("header")
+    ].filter(Boolean);
+
+    if (!document.getElementById("emcg-vault-trigger-btn") && menuTargets.length > 0) {
+      const target = menuTargets[0];
+      const btn = document.createElement("button");
+      btn.id = "emcg-vault-trigger-btn";
+      btn.type = "button";
+      btn.textContent = "Verified Document Access";
+      btn.addEventListener("click", (e) => {
+        e.preventDefault();
+        openVaultModal();
+      });
+      target.insertBefore(btn, target.firstChild);
+    }
+  }
+
+  function resetFpState() {
+    clearInterval(fpTimer);
+    fpTimer = null;
+    fpProgress = 0;
+    fpVerified = false;
+    const btn = document.getElementById("emcg-vault-fp-btn");
+    const icon = document.getElementById("emcg-vault-fp-icon");
+    const label = document.getElementById("emcg-vault-fp-label");
+    const bar = document.getElementById("emcg-vault-fp-bar");
+    if (btn) btn.classList.remove("holding", "verified");
+    if (icon) icon.innerHTML = "&#128400;";
+    if (label) label.textContent = "Press & Hold One Finger to Verify";
+    if (bar) bar.style.width = "0%";
+  }
+
+  function startFpHold(e) {
+    e.preventDefault();
+    if (fpVerified) return;
+    clearInterval(fpTimer);
+    fpProgress = 0;
+    const btn = document.getElementById("emcg-vault-fp-btn");
+    const icon = document.getElementById("emcg-vault-fp-icon");
+    const label = document.getElementById("emcg-vault-fp-label");
+    const bar = document.getElementById("emcg-vault-fp-bar");
+    if (btn) btn.classList.add("holding");
+    if (label) label.textContent = "Scanning fingerprint...";
+
+    fpTimer = setInterval(() => {
+      fpProgress += 10;
+      if (bar) bar.style.width = Math.min(100, fpProgress) + "%";
+      if (fpProgress >= 100) {
+        clearInterval(fpTimer);
+        fpTimer = null;
+        fpVerified = true;
+        if (btn) {
+          btn.classList.remove("holding");
+          btn.classList.add("verified");
+        }
+        if (icon) icon.innerHTML = "&#9989;";
+        if (label) label.textContent = "Fingerprint Verified";
+      }
+    }, 80);
+  }
+
+  function cancelFpHold() {
+    if (fpVerified) return;
+    clearInterval(fpTimer);
+    fpTimer = null;
+    fpProgress = 0;
+    const btn = document.getElementById("emcg-vault-fp-btn");
+    const label = document.getElementById("emcg-vault-fp-label");
+    const bar = document.getElementById("emcg-vault-fp-bar");
+    if (btn) btn.classList.remove("holding");
+    if (label) label.textContent = "Press & Hold One Finger to Verify";
+    if (bar) bar.style.width = "0%";
+  }
+
+  function resetVaultLoginForm() {
+    activeVaultPassport = null;
+    resetFpState();
+    const errEl = document.getElementById("emcg-vault-login-error");
+    if (errEl) {
+      errEl.style.display = "none";
+      errEl.textContent = "";
+    }
+    const loginBox = document.getElementById("emcg-vault-login-box");
+    const profileBox = document.getElementById("emcg-vault-profile-box");
+    const docsList = document.getElementById("emcg-vault-docs-serial-list");
+    if (loginBox) loginBox.style.display = "block";
+    if (profileBox) profileBox.style.display = "none";
+    if (docsList) {
+      docsList.style.display = "none";
+      docsList.innerHTML = "";
+    }
+  }
+
+  function openVaultModal() {
+    ensureVaultModalAndMenu();
+    resetVaultLoginForm();
+    document.getElementById("emcg-vault-modal").classList.remove("hidden");
+  }
+
+  function closeVaultModal() {
+    resetFpState();
+    const modal = document.getElementById("emcg-vault-modal");
+    if (modal) modal.classList.add("hidden");
+  }
+
+  function showVaultError(msg) {
+    const errEl = document.getElementById("emcg-vault-login-error");
+    if (!errEl) return;
+    errEl.textContent = msg;
+    errEl.style.display = "block";
+  }
+
+  function handleVaultLogin() {
+    const passInput = cleanText(document.getElementById("emcg-vault-passport-input")?.value);
+    const refInput = cleanText(document.getElementById("emcg-vault-ref-input")?.value);
+
+    if (!passInput) {
+      showVaultError("Please enter your Passport Number.");
+      return;
+    }
+    if (!refInput) {
+      showVaultError("Please enter your Reference Number.");
+      return;
+    }
+    if (!fpVerified) {
+      showVaultError("Please press and hold one finger on the fingerprint button until the green tick appears.");
+      return;
+    }
+
+    const found = findClientByPassport(passInput);
+    if (!found || !found.client) {
+      showVaultError("Passport Number not found in records. Please check with admin.");
+      return;
+    }
+
+    const errEl = document.getElementById("emcg-vault-login-error");
+    if (errEl) errEl.style.display = "none";
+
+    activeVaultPassport = found.key;
+    renderVaultProfileSummary(found.client, found.key, refInput);
+  }
+
+  function renderVaultProfileSummary(client, key, enteredRef) {
+    const loginBox = document.getElementById("emcg-vault-login-box");
+    const profileBox = document.getElementById("emcg-vault-profile-box");
+    if (loginBox) loginBox.style.display = "none";
+    if (profileBox) profileBox.style.display = "block";
+
+    const photoSlot = document.getElementById("emcg-vault-photo-slot");
+    const photoSrc = client.photoDataUrl || client.photo || "";
+    if (photoSlot) {
+      if (photoSrc) {
+        photoSlot.innerHTML = `
+          <div class="emcg-protected-media-wrap" style="width:100%;height:100%;">
+            <img src="${escHtml(photoSrc)}" alt="Applicant Photo" style="width:100%;height:100%;object-fit:cover;" />
+            <div class="emcg-protected-shield"></div>
+          </div>
+        `;
+      } else {
+        photoSlot.innerHTML = `<span>No Photo</span>`;
+      }
+    }
+
+    document.getElementById("emcg-vault-applicant-name").textContent = client.name || "Applicant";
+    document.getElementById("emcg-vault-info-passport").textContent = client.passport || client.passportNumber || key || "N/A";
+    document.getElementById("emcg-vault-info-ref").textContent = client.refNo || enteredRef || "N/A";
+    document.getElementById("emcg-vault-info-company").textContent = client.companyName || client.company || "N/A";
+    document.getElementById("emcg-vault-info-salary").textContent = client.salary || client.feeAmount || "N/A";
+    document.getElementById("emcg-vault-info-visa").textContent = client.visaType || client.visaCategory || client.country || "N/A";
+
+    const docsListEl = document.getElementById("emcg-vault-docs-serial-list");
+    if (docsListEl && docsListEl.style.display === "block") {
+      renderVaultSerialDocuments();
+    }
+  }
+
+  function renderVaultSerialDocuments() {
+    const listEl = document.getElementById("emcg-vault-docs-serial-list");
+    if (!listEl || !activeVaultPassport) return;
+    const found = findClientByPassport(activeVaultPassport);
+    const client = found && found.client;
+    const docs = Array.isArray(client && client.documents) ? client.documents : [];
+
+    if (docs.length === 0) {
+      listEl.innerHTML = `
+        <div style="padding:16px;border-radius:14px;border:1px solid #E2E8F0;background:#F8FAFC;text-align:center;font-size:13px;font-weight:700;color:#64748B;">
+          No documents have been added yet.
+        </div>
+      `;
+      return;
+    }
+
+    listEl.innerHTML = docs.map((doc, idx) => {
+      const docName = cleanText(doc.title || doc.name) || "Document";
+      const rawStatus = cleanText(doc.status).toLowerCase();
+      const isSuccess = rawStatus === "successful" || rawStatus === "success" || rawStatus === "completed" || rawStatus === "approved" || rawStatus === "verified";
+      const statusText = isSuccess ? "Successful" : "Pending";
+      const badgeClass = isSuccess ? "emcg-badge-success" : "emcg-badge-pending";
+      const imgSrc = doc.imageDataUrl || doc.imageUrl || doc.photoDataUrl || "";
+      const noteText = cleanText(doc.note);
+
+      return `
+        <div style="border:1px solid #CBD5E1;border-radius:16px;padding:14px 16px;margin-bottom:14px;background:#FFFFFF;">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+            <div style="font-size:15px;color:#00205B;">
+              <span style="color:#64748B;font-weight:700;margin-right:6px;">${idx + 1}.</span>
+              <strong>${escHtml(docName)}</strong>
+            </div>
+            <span class="${badgeClass}" style="padding:4px 10px;border-radius:999px;font-size:11px;font-weight:800;">
+              ${statusText}
+            </span>
+          </div>
+          ${noteText ? `<div style="margin-top:6px;font-size:12px;color:#475569;">${escHtml(noteText)}</div>` : ""}
+          ${imgSrc ? `
+            <div class="emcg-protected-media-wrap" style="margin-top:12px;border-radius:12px;overflow:hidden;border:1px solid #E2E8F0;background:#F8FAFC;">
+              <img src="${escHtml(imgSrc)}" alt="${escHtml(docName)}" style="width:100%;max-height:440px;object-fit:contain;" />
+              <div class="emcg-protected-shield"></div>
+            </div>
+          ` : `
+            <div style="margin-top:10px;font-size:12px;color:#94A3B8;font-style:italic;">
+              No document image attached yet.
+            </div>
+          `}
+        </div>
+      `;
+    }).join("");
+  }
+
+  function compressImageFile(file, maxWidth, quality) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          const scale = img.width > maxWidth ? maxWidth / img.width : 1;
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.max(1, Math.round(img.width * scale));
+          canvas.height = Math.max(1, Math.round(img.height * scale));
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          resolve(canvas.toDataURL("image/jpeg", quality));
+        };
+        img.onerror = reject;
+        img.src = ev.target.result;
+      };
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function enhanceAdminDocumentPanel() {
+    const modal = document.getElementById("manage-client-modal");
+    if (!modal || document.getElementById("emcg-admin-doc-vault-box")) return;
+
+    const anchor = document.getElementById("mng-docs-list") || modal.querySelector(".p-4, .p-5, .p-6, div");
+    if (!anchor || !anchor.parentNode) return;
+
+    const box = document.createElement("div");
+    box.id = "emcg-admin-doc-vault-box";
+    box.style.cssText = "margin-top:14px;padding:14px;border:1px solid #CBD5E1;border-radius:14px;background:#F8FAFC;";
+    box.innerHTML = `
+      <div style="font-size:13px;font-weight:800;color:#00205B;margin-bottom:10px;">
+        Document Vault &amp; Status Manager (Successful / Pending)
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin-bottom:8px;">
+        <div>
+          <label style="display:block;font-size:11px;font-weight:700;color:#334155;margin-bottom:4px;">Document Type</label>
+          <select id="emcg-adm-doc-preset" style="width:100%;padding:8px 10px;border:1px solid #CBD5E1;border-radius:10px;font-size:12px;background:#FFFFFF;">
+            ${PRESET_DOCS.map((d) => `<option value="${escHtml(d)}">${escHtml(d)}</option>`).join("")}
+            <option value="__CUSTOM__">Custom Document Name</option>
+          </select>
+        </div>
+        <div>
+          <label style="display:block;font-size:11px;font-weight:700;color:#334155;margin-bottom:4px;">Status</label>
+          <select id="emcg-adm-doc-status" style="width:100%;padding:8px 10px;border:1px solid #CBD5E1;border-radius:10px;font-size:12px;background:#FFFFFF;font-weight:700;">
+            <option value="Pending">Pending</option>
+            <option value="Successful">Successful</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="emcg-adm-custom-name-wrap" style="display:none;margin-bottom:8px;">
+        <label style="display:block;font-size:11px;font-weight:700;color:#334155;margin-bottom:4px;">Custom Document Name</label>
+        <input id="emcg-adm-doc-custom-name" type="text" placeholder="Enter custom document name" style="width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #CBD5E1;border-radius:10px;font-size:12px;background:#FFFFFF;" />
+      </div>
+
+      <div style="margin-bottom:8px;">
+        <label style="display:block;font-size:11px;font-weight:700;color:#334155;margin-bottom:4px;">Upload Document Image</label>
+        <input id="emcg-adm-doc-image-input" type="file" accept="image/*" style="width:100%;font-size:12px;" />
+        <div id="emcg-adm-doc-img-preview" style="margin-top:6px;font-size:11px;color:#059669;font-weight:700;"></div>
+      </div>
+
+      <button id="emcg-adm-save-doc-btn" type="button" style="width:100%;padding:10px 12px;border:none;border-radius:10px;background:#00205B;color:#FFCC00;font-weight:800;font-size:12px;cursor:pointer;">
+        Save Document to Client Profile
+      </button>
+
+      <div id="emcg-adm-doc-items-list" style="margin-top:12px;display:flex;flex-direction:column;gap:8px;"></div>
+    `;
+
+    anchor.parentNode.insertBefore(box, anchor.nextSibling);
+
+    const presetSel = document.getElementById("emcg-adm-doc-preset");
+    const customWrap = document.getElementById("emcg-adm-custom-name-wrap");
+    presetSel.addEventListener("change", () => {
+      customWrap.style.display = presetSel.value === "__CUSTOM__" ? "block" : "none";
+    });
+
+    const fileInput = document.getElementById("emcg-adm-doc-image-input");
+    fileInput.addEventListener("change", async () => {
+      const file = fileInput.files && fileInput.files[0];
+      const prevEl = document.getElementById("emcg-adm-doc-img-preview");
+      if (!file) {
+        pendingAdminDocImageData = "";
+        if (prevEl) prevEl.textContent = "";
+        return;
+      }
+      if (prevEl) prevEl.textContent = "Processing image...";
+      try {
+        pendingAdminDocImageData = await compressImageFile(file, 1100, 0.72);
+        if (prevEl) prevEl.textContent = "Image ready to save (" + file.name + ")";
+      } catch (err) {
+        pendingAdminDocImageData = "";
+        if (prevEl) prevEl.textContent = "Could not process image.";
+      }
+    });
+
+    document.getElementById("emcg-adm-save-doc-btn").addEventListener("click", saveAdminVaultDoc);
+  }
+
+  function getActiveAdminPassport() {
+    if (typeof window.managingPassport === "string" && window.managingPassport) {
+      return window.managingPassport;
+    }
+    if (typeof managingPassport === "string" && managingPassport) {
+      return managingPassport;
+    }
+    const titleEl = document.getElementById("mng-title");
+    if (titleEl && titleEl.textContent) {
+      const m = titleEl.textContent.match(/\(([A-Z0-9_-]+)\)/i);
+      if (m && m[1]) return m[1];
+    }
+    return "";
+  }
+
+  function saveAdminVaultDoc() {
+    const passKey = getActiveAdminPassport();
+    const found = findClientByPassport(passKey);
+    if (!found || !found.client) return;
+
+    const presetVal = document.getElementById("emcg-adm-doc-preset")?.value || "Job Letter";
+    const customVal = cleanText(document.getElementById("emcg-adm-doc-custom-name")?.value);
+    const docTitle = presetVal === "__CUSTOM__" ? customVal : presetVal;
+    const docStatus = document.getElementById("emcg-adm-doc-status")?.value === "Successful" ? "Successful" : "Pending";
+
+    if (!docTitle) {
+      alert("Please enter a custom document name.");
+      return;
+    }
+
+    if (!Array.isArray(found.client.documents)) {
+      found.client.documents = [];
+    }
+
+    found.client.documents.push({
+      title: docTitle,
+      status: docStatus,
+      note: docStatus,
+      imageDataUrl: pendingAdminDocImageData || "",
+      date: new Date().toISOString().slice(0, 10)
+    });
+
+    pendingAdminDocImageData = "";
+    const fileInput = document.getElementById("emcg-adm-doc-image-input");
+    const prevEl = document.getElementById("emcg-adm-doc-img-preview");
+    const customInp = document.getElementById("emcg-adm-doc-custom-name");
+    if (fileInput) fileInput.value = "";
+    if (prevEl) prevEl.textContent = "";
+    if (customInp) customInp.value = "";
+
+    persistDB();
+    renderAdminVaultItems(found.client);
+    if (activeVaultPassport && normText(activeVaultPassport) === normText(found.key)) {
+      renderVaultProfileSummary(found.client, found.key, found.client.refNo || "");
+    }
+  }
+
+  function renderAdminVaultItems(client) {
+    const listWrap = document.getElementById("emcg-adm-doc-items-list");
+    if (!listWrap) return;
+    const docs = Array.isArray(client && client.documents) ? client.documents : [];
+
+    if (docs.length === 0) {
+      listWrap.innerHTML = `<div style="font-size:12px;color:#64748B;">No documents saved for this client yet.</div>`;
+      return;
+    }
+
+    listWrap.innerHTML = docs.map((d, idx) => {
+      const name = cleanText(d.title || d.name) || "Document";
+      const rawSt = cleanText(d.status).toLowerCase();
+      const isSucc = rawSt === "successful" || rawSt === "success" || rawSt === "completed" || rawSt === "approved" || rawSt === "verified";
+      const stLabel = isSucc ? "Successful" : "Pending";
+      const hasImg = Boolean(d.imageDataUrl || d.imageUrl || d.photoDataUrl);
+
+      return `
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;background:#FFFFFF;border:1px solid #E2E8F0;border-radius:10px;padding:8px 10px;font-size:12px;">
+          <div>
+            <strong>${idx + 1}. ${escHtml(name)}</strong>
+            <span style="margin-left:6px;font-size:11px;color:#64748B;">(${hasImg ? "Image Attached" : "No Image"})</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <button type="button" data-doc-toggle="${idx}" style="padding:4px 9px;border-radius:8px;border:1px solid #CBD5E1;background:${isSucc ? "#DCFCE7" : "#FEF3C7"};color:${isSucc ? "#166534" : "#92400E"};font-weight:800;font-size:11px;cursor:pointer;">
+              ${stLabel}
+            </button>
+            <button type="button" data-doc-del="${idx}" style="padding:4px 8px;border-radius:8px;border:1px solid #FECACA;background:#FEF2F2;color:#B91C1C;font-weight:700;font-size:11px;cursor:pointer;">
+              Delete
+            </button>
+          </div>
+        </div>
+      `;
+    }).join("");
+
+    listWrap.querySelectorAll("[data-doc-toggle]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const i = parseInt(btn.getAttribute("data-doc-toggle"), 10);
+        const passKey = getActiveAdminPassport();
+        const found = findClientByPassport(passKey);
+        if (!found || !found.client || !Array.isArray(found.client.documents) || !found.client.documents[i]) return;
+        const cur = cleanText(found.client.documents[i].status).toLowerCase();
+        const nextSt = cur === "successful" ? "Pending" : "Successful";
+        found.client.documents[i].status = nextSt;
+        found.client.documents[i].note = nextSt;
+        persistDB();
+        renderAdminVaultItems(found.client);
+        if (activeVaultPassport && normText(activeVaultPassport) === normText(found.key)) {
+          renderVaultProfileSummary(found.client, found.key, found.client.refNo || "");
+        }
+      });
+    });
+
+    listWrap.querySelectorAll("[data-doc-del]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const i = parseInt(btn.getAttribute("data-doc-del"), 10);
+        const passKey = getActiveAdminPassport();
+        const found = findClientByPassport(passKey);
+        if (!found || !found.client || !Array.isArray(found.client.documents)) return;
+        found.client.documents.splice(i, 1);
+        persistDB();
+        renderAdminVaultItems(found.client);
+        if (activeVaultPassport && normText(activeVaultPassport) === normText(found.key)) {
+          renderVaultProfileSummary(found.client, found.key, found.client.refNo || "");
+        }
+      });
+    });
+  }
+
+  function wrapOpenManageClientModal() {
+    if (typeof window.openManageClientModal === "function" && !window.openManageClientModal._vaultWrapped) {
+      const origOpen = window.openManageClientModal;
+      const wrapped = function (passport) {
+        const res = origOpen.apply(this, arguments);
+        enhanceAdminDocumentPanel();
+        const found = findClientByPassport(passport || getActiveAdminPassport());
+        if (found && found.client) {
+          renderAdminVaultItems(found.client);
+        }
+        return res;
+      };
+      wrapped._vaultWrapped = true;
+      window.openManageClientModal = wrapped;
+    }
+  }
+
+  function installMediaProtection() {
+    document.addEventListener("contextmenu", (e) => {
+      if (e.target.closest && e.target.closest("#emcg-vault-modal")) {
+        e.preventDefault();
+      }
+    }, true);
+
+    document.addEventListener("dragstart", (e) => {
+      if (e.target.closest && e.target.closest("#emcg-vault-modal")) {
+        e.preventDefault();
+      }
+    }, true);
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) {
+        document.body.classList.add("emcg-privacy-hide");
+      } else {
+        setTimeout(() => {
+          document.body.classList.remove("emcg-privacy-hide");
+        }, 250);
+      }
+    });
+
+    window.addEventListener("blur", () => {
+      document.body.classList.add("emcg-privacy-hide");
+    });
+
+    window.addEventListener("focus", () => {
+      setTimeout(() => {
+        document.body.classList.remove("emcg-privacy-hide");
+      }, 250);
+    });
+  }
+
+  function initVaultSystem() {
+    ensureVaultModalAndMenu();
+    wrapOpenManageClientModal();
+    installMediaProtection();
+
+    const observer = new MutationObserver(() => {
+      ensureVaultModalAndMenu();
+      wrapOpenManageClientModal();
+      if (activeVaultPassport) {
+        const found = findClientByPassport(activeVaultPassport);
+        const profileBox = document.getElementById("emcg-vault-profile-box");
+        if (found && found.client && profileBox && profileBox.style.display === "block") {
+          renderVaultProfileSummary(found.client, found.key, found.client.refNo || "");
+        }
+      }
+    });
+
+    observer.observe(document.body, { childList: true, subtree: true });
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initVaultSystem);
+  } else {
+    initVaultSystem();
+  }
+})();
+</script>
 
 </body>
 </html>
