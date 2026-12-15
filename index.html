@@ -4013,8 +4013,8 @@ window.syncDeleteToFirestore = async function (passportKey, clientData) {
       });
     })();
   </script>
-<!-- ============================================================
-     PATCH: VERIFIED DOCUMENT ACCESS & VAULT (ENGLISH ONLY)
+    <!-- ============================================================
+     UPDATED PATCH: VERIFIED DOCUMENT ACCESS & VAULT (ENGLISH ONLY)
      ============================================================ -->
 <style id="emcg-doc-vault-style">
   #emcg-vault-trigger-btn {
@@ -4122,6 +4122,7 @@ window.syncDeleteToFirestore = async function (passportKey, clientData) {
   let fpVerified = false;
   let activeVaultPassport = null;
   let pendingAdminDocImageData = "";
+  let pendingAdminPhotoData = "";
 
   function normText(val) {
     return String(val || "").trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "");
@@ -4129,6 +4130,10 @@ window.syncDeleteToFirestore = async function (passportKey, clientData) {
 
   function cleanText(val) {
     return String(val || "").trim();
+  }
+
+  function stripLeadingNumber(str) {
+    return cleanText(str).replace(/^\s*\d+[\.\)\-:\s]+/g, "").trim();
   }
 
   function escHtml(str) {
@@ -4490,13 +4495,12 @@ window.syncDeleteToFirestore = async function (passportKey, clientData) {
     }
 
     listEl.innerHTML = docs.map((doc, idx) => {
-      const docName = cleanText(doc.title || doc.name) || "Document";
+      const docName = stripLeadingNumber(doc.title || doc.name) || "Document";
       const rawStatus = cleanText(doc.status).toLowerCase();
       const isSuccess = rawStatus === "successful" || rawStatus === "success" || rawStatus === "completed" || rawStatus === "approved" || rawStatus === "verified";
       const statusText = isSuccess ? "Successful" : "Pending";
       const badgeClass = isSuccess ? "emcg-badge-success" : "emcg-badge-pending";
       const imgSrc = doc.imageDataUrl || doc.imageUrl || doc.photoDataUrl || "";
-      const noteText = cleanText(doc.note);
 
       return `
         <div style="border:1px solid #CBD5E1;border-radius:16px;padding:14px 16px;margin-bottom:14px;background:#FFFFFF;">
@@ -4509,7 +4513,6 @@ window.syncDeleteToFirestore = async function (passportKey, clientData) {
               ${statusText}
             </span>
           </div>
-          ${noteText ? `<div style="margin-top:6px;font-size:12px;color:#475569;">${escHtml(noteText)}</div>` : ""}
           ${imgSrc ? `
             <div class="emcg-protected-media-wrap" style="margin-top:12px;border-radius:12px;overflow:hidden;border:1px solid #E2E8F0;background:#F8FAFC;">
               <img src="${escHtml(imgSrc)}" alt="${escHtml(docName)}" style="width:100%;max-height:440px;object-fit:contain;" />
@@ -4547,6 +4550,42 @@ window.syncDeleteToFirestore = async function (passportKey, clientData) {
     });
   }
 
+  function fillAdminSummaryInputs(client) {
+    if (!client) return;
+    const setVal = (id, v) => {
+      const el = document.getElementById(id);
+      if (el) el.value = v || "";
+    };
+    setVal("emcg-adm-sum-name", client.name);
+    setVal("emcg-adm-sum-ref", client.refNo);
+    setVal("emcg-adm-sum-company", client.companyName || client.company);
+    setVal("emcg-adm-sum-salary", client.salary || client.feeAmount);
+    setVal("emcg-adm-sum-visa", client.visaType || client.visaCategory || client.country);
+  }
+
+  function updateDocDetailEditorVisibility() {
+    const presetSel = document.getElementById("emcg-adm-doc-preset");
+    const customWrap = document.getElementById("emcg-adm-custom-name-wrap");
+    const detailPanel = document.getElementById("emcg-adm-selected-doc-panel");
+    const activeLabel = document.getElementById("emcg-adm-selected-doc-label");
+    if (!presetSel || !detailPanel) return;
+
+    const chosen = presetSel.value;
+    if (customWrap) {
+      customWrap.style.display = chosen === "__CUSTOM__" ? "block" : "none";
+    }
+    if (chosen) {
+      detailPanel.style.display = "block";
+      const customName = cleanText(document.getElementById("emcg-adm-doc-custom-name")?.value);
+      const displayTitle = chosen === "__CUSTOM__" ? (customName || "Custom Document") : chosen;
+      if (activeLabel) {
+        activeLabel.textContent = "Selected Document: " + displayTitle;
+      }
+    } else {
+      detailPanel.style.display = "none";
+    }
+  }
+
   function enhanceAdminDocumentPanel() {
     const modal = document.getElementById("manage-client-modal");
     if (!modal || document.getElementById("emcg-admin-doc-vault-box")) return;
@@ -4558,24 +4597,52 @@ window.syncDeleteToFirestore = async function (passportKey, clientData) {
     box.id = "emcg-admin-doc-vault-box";
     box.style.cssText = "margin-top:14px;padding:14px;border:1px solid #CBD5E1;border-radius:14px;background:#F8FAFC;";
     box.innerHTML = `
-      <div style="font-size:13px;font-weight:800;color:#00205B;margin-bottom:10px;">
-        Document Vault &amp; Status Manager (Successful / Pending)
+      <div style="border:1px solid #E2E8F0;border-radius:12px;background:#FFFFFF;padding:12px;margin-bottom:12px;">
+        <div style="font-size:13px;font-weight:800;color:#00205B;margin-bottom:8px;">
+          Applicant Summary Bio-Data Input
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;margin-bottom:8px;">
+          <div>
+            <label style="display:block;font-size:11px;font-weight:700;color:#334155;margin-bottom:3px;">Applicant Name</label>
+            <input id="emcg-adm-sum-name" type="text" placeholder="Applicant Name" style="width:100%;box-sizing:border-box;padding:7px 9px;border:1px solid #CBD5E1;border-radius:9px;font-size:12px;" />
+          </div>
+          <div>
+            <label style="display:block;font-size:11px;font-weight:700;color:#334155;margin-bottom:3px;">Reference Number</label>
+            <input id="emcg-adm-sum-ref" type="text" placeholder="Reference Number" style="width:100%;box-sizing:border-box;padding:7px 9px;border:1px solid #CBD5E1;border-radius:9px;font-size:12px;" />
+          </div>
+          <div>
+            <label style="display:block;font-size:11px;font-weight:700;color:#334155;margin-bottom:3px;">Company Name</label>
+            <input id="emcg-adm-sum-company" type="text" placeholder="Company Name" style="width:100%;box-sizing:border-box;padding:7px 9px;border:1px solid #CBD5E1;border-radius:9px;font-size:12px;" />
+          </div>
+          <div>
+            <label style="display:block;font-size:11px;font-weight:700;color:#334155;margin-bottom:3px;">Salary</label>
+            <input id="emcg-adm-sum-salary" type="text" placeholder="Salary" style="width:100%;box-sizing:border-box;padding:7px 9px;border:1px solid #CBD5E1;border-radius:9px;font-size:12px;" />
+          </div>
+          <div style="grid-column:1 / -1;">
+            <label style="display:block;font-size:11px;font-weight:700;color:#334155;margin-bottom:3px;">Visa Category</label>
+            <input id="emcg-adm-sum-visa" type="text" placeholder="Visa Category" style="width:100%;box-sizing:border-box;padding:7px 9px;border:1px solid #CBD5E1;border-radius:9px;font-size:12px;" />
+          </div>
+        </div>
+        <div style="margin-bottom:8px;">
+          <label style="display:block;font-size:11px;font-weight:700;color:#334155;margin-bottom:3px;">Applicant Photo</label>
+          <input id="emcg-adm-sum-photo-input" type="file" accept="image/*" style="width:100%;font-size:12px;" />
+          <div id="emcg-adm-sum-photo-status" style="margin-top:4px;font-size:11px;color:#059669;font-weight:700;"></div>
+        </div>
+        <button id="emcg-adm-save-sum-btn" type="button" style="width:100%;padding:9px 12px;border:none;border-radius:9px;background:#003399;color:#FFFFFF;font-weight:800;font-size:12px;cursor:pointer;">
+          Save Summary Bio-Data
+        </button>
       </div>
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin-bottom:8px;">
-        <div>
-          <label style="display:block;font-size:11px;font-weight:700;color:#334155;margin-bottom:4px;">Document Type</label>
-          <select id="emcg-adm-doc-preset" style="width:100%;padding:8px 10px;border:1px solid #CBD5E1;border-radius:10px;font-size:12px;background:#FFFFFF;">
-            ${PRESET_DOCS.map((d) => `<option value="${escHtml(d)}">${escHtml(d)}</option>`).join("")}
-            <option value="__CUSTOM__">Custom Document Name</option>
-          </select>
-        </div>
-        <div>
-          <label style="display:block;font-size:11px;font-weight:700;color:#334155;margin-bottom:4px;">Status</label>
-          <select id="emcg-adm-doc-status" style="width:100%;padding:8px 10px;border:1px solid #CBD5E1;border-radius:10px;font-size:12px;background:#FFFFFF;font-weight:700;">
-            <option value="Pending">Pending</option>
-            <option value="Successful">Successful</option>
-          </select>
-        </div>
+
+      <div style="font-size:13px;font-weight:800;color:#00205B;margin-bottom:8px;">
+        Document Vault &amp; Status Manager
+      </div>
+      <div style="margin-bottom:8px;">
+        <label style="display:block;font-size:11px;font-weight:700;color:#334155;margin-bottom:4px;">Select Document Name</label>
+        <select id="emcg-adm-doc-preset" style="width:100%;padding:8px 10px;border:1px solid #CBD5E1;border-radius:10px;font-size:12px;background:#FFFFFF;font-weight:700;">
+          <option value="">-- Choose Document Name --</option>
+          ${PRESET_DOCS.map((d) => `<option value="${escHtml(d)}">${escHtml(d)}</option>`).join("")}
+          <option value="__CUSTOM__">Custom Document Name</option>
+        </select>
       </div>
 
       <div id="emcg-adm-custom-name-wrap" style="display:none;margin-bottom:8px;">
@@ -4583,26 +4650,53 @@ window.syncDeleteToFirestore = async function (passportKey, clientData) {
         <input id="emcg-adm-doc-custom-name" type="text" placeholder="Enter custom document name" style="width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #CBD5E1;border-radius:10px;font-size:12px;background:#FFFFFF;" />
       </div>
 
-      <div style="margin-bottom:8px;">
-        <label style="display:block;font-size:11px;font-weight:700;color:#334155;margin-bottom:4px;">Upload Document Image</label>
-        <input id="emcg-adm-doc-image-input" type="file" accept="image/*" style="width:100%;font-size:12px;" />
-        <div id="emcg-adm-doc-img-preview" style="margin-top:6px;font-size:11px;color:#059669;font-weight:700;"></div>
+      <div id="emcg-adm-selected-doc-panel" style="display:none;border-top:1px dashed #CBD5E1;padding-top:10px;margin-top:8px;">
+        <div id="emcg-adm-selected-doc-label" style="font-size:12px;font-weight:800;color:#059669;margin-bottom:8px;"></div>
+        <div style="margin-bottom:8px;">
+          <label style="display:block;font-size:11px;font-weight:700;color:#334155;margin-bottom:4px;">Document Status</label>
+          <select id="emcg-adm-doc-status" style="width:100%;padding:8px 10px;border:1px solid #CBD5E1;border-radius:10px;font-size:12px;background:#FFFFFF;font-weight:700;">
+            <option value="Pending">Pending</option>
+            <option value="Successful">Successful</option>
+          </select>
+        </div>
+        <div style="margin-bottom:10px;">
+          <label style="display:block;font-size:11px;font-weight:700;color:#334155;margin-bottom:4px;">Document Image</label>
+          <input id="emcg-adm-doc-image-input" type="file" accept="image/*" style="width:100%;font-size:12px;" />
+          <div id="emcg-adm-doc-img-preview" style="margin-top:6px;font-size:11px;color:#059669;font-weight:700;"></div>
+        </div>
+        <button id="emcg-adm-save-doc-btn" type="button" style="width:100%;padding:10px 12px;border:none;border-radius:10px;background:#00205B;color:#FFCC00;font-weight:800;font-size:12px;cursor:pointer;">
+          Save Document to Client Profile
+        </button>
       </div>
-
-      <button id="emcg-adm-save-doc-btn" type="button" style="width:100%;padding:10px 12px;border:none;border-radius:10px;background:#00205B;color:#FFCC00;font-weight:800;font-size:12px;cursor:pointer;">
-        Save Document to Client Profile
-      </button>
 
       <div id="emcg-adm-doc-items-list" style="margin-top:12px;display:flex;flex-direction:column;gap:8px;"></div>
     `;
 
     anchor.parentNode.insertBefore(box, anchor.nextSibling);
 
-    const presetSel = document.getElementById("emcg-adm-doc-preset");
-    const customWrap = document.getElementById("emcg-adm-custom-name-wrap");
-    presetSel.addEventListener("change", () => {
-      customWrap.style.display = presetSel.value === "__CUSTOM__" ? "block" : "none";
+    document.getElementById("emcg-adm-doc-preset").addEventListener("change", updateDocDetailEditorVisibility);
+    document.getElementById("emcg-adm-doc-custom-name").addEventListener("input", updateDocDetailEditorVisibility);
+
+    const sumPhotoInput = document.getElementById("emcg-adm-sum-photo-input");
+    sumPhotoInput.addEventListener("change", async () => {
+      const file = sumPhotoInput.files && sumPhotoInput.files[0];
+      const stEl = document.getElementById("emcg-adm-sum-photo-status");
+      if (!file) {
+        pendingAdminPhotoData = "";
+        if (stEl) stEl.textContent = "";
+        return;
+      }
+      if (stEl) stEl.textContent = "Processing photo...";
+      try {
+        pendingAdminPhotoData = await compressImageFile(file, 700, 0.72);
+        if (stEl) stEl.textContent = "Photo ready (" + file.name + ")";
+      } catch (err) {
+        pendingAdminPhotoData = "";
+        if (stEl) stEl.textContent = "Could not process photo.";
+      }
     });
+
+    document.getElementById("emcg-adm-save-sum-btn").addEventListener("click", saveAdminSummaryBioData);
 
     const fileInput = document.getElementById("emcg-adm-doc-image-input");
     fileInput.addEventListener("change", async () => {
@@ -4626,6 +4720,48 @@ window.syncDeleteToFirestore = async function (passportKey, clientData) {
     document.getElementById("emcg-adm-save-doc-btn").addEventListener("click", saveAdminVaultDoc);
   }
 
+  function saveAdminSummaryBioData() {
+    const passKey = getActiveAdminPassport();
+    const found = findClientByPassport(passKey);
+    if (!found || !found.client) return;
+
+    const c = found.client;
+    const nameVal = cleanText(document.getElementById("emcg-adm-sum-name")?.value);
+    const refVal = cleanText(document.getElementById("emcg-adm-sum-ref")?.value);
+    const compVal = cleanText(document.getElementById("emcg-adm-sum-company")?.value);
+    const salVal = cleanText(document.getElementById("emcg-adm-sum-salary")?.value);
+    const visaVal = cleanText(document.getElementById("emcg-adm-sum-visa")?.value);
+
+    if (nameVal) c.name = nameVal;
+    if (refVal) c.refNo = refVal;
+    if (compVal) {
+      c.companyName = compVal;
+      c.company = compVal;
+    }
+    if (salVal) {
+      c.salary = salVal;
+    }
+    if (visaVal) {
+      c.visaType = visaVal;
+      c.visaCategory = visaVal;
+    }
+    if (pendingAdminPhotoData) {
+      c.photoDataUrl = pendingAdminPhotoData;
+      c.photo = pendingAdminPhotoData;
+    }
+
+    pendingAdminPhotoData = "";
+    const pInp = document.getElementById("emcg-adm-sum-photo-input");
+    const pSt = document.getElementById("emcg-adm-sum-photo-status");
+    if (pInp) pInp.value = "";
+    if (pSt) pSt.textContent = "Summary Bio-Data saved.";
+
+    persistDB();
+    if (activeVaultPassport && normText(activeVaultPassport) === normText(found.key)) {
+      renderVaultProfileSummary(c, found.key, c.refNo || "");
+    }
+  }
+
   function getActiveAdminPassport() {
     if (typeof window.managingPassport === "string" && window.managingPassport) {
       return window.managingPassport;
@@ -4646,13 +4782,13 @@ window.syncDeleteToFirestore = async function (passportKey, clientData) {
     const found = findClientByPassport(passKey);
     if (!found || !found.client) return;
 
-    const presetVal = document.getElementById("emcg-adm-doc-preset")?.value || "Job Letter";
-    const customVal = cleanText(document.getElementById("emcg-adm-doc-custom-name")?.value);
-    const docTitle = presetVal === "__CUSTOM__" ? customVal : presetVal;
+    const presetVal = document.getElementById("emcg-adm-doc-preset")?.value || "";
+    const customVal = stripLeadingNumber(document.getElementById("emcg-adm-doc-custom-name")?.value);
+    const docTitle = stripLeadingNumber(presetVal === "__CUSTOM__" ? customVal : presetVal);
     const docStatus = document.getElementById("emcg-adm-doc-status")?.value === "Successful" ? "Successful" : "Pending";
 
     if (!docTitle) {
-      alert("Please enter a custom document name.");
+      alert("Please select a document name or enter a custom document name.");
       return;
     }
 
@@ -4660,13 +4796,23 @@ window.syncDeleteToFirestore = async function (passportKey, clientData) {
       found.client.documents = [];
     }
 
-    found.client.documents.push({
+    const existingIdx = found.client.documents.findIndex(
+      (item) => stripLeadingNumber(item.title || item.name).toLowerCase() === docTitle.toLowerCase()
+    );
+
+    const newEntry = {
       title: docTitle,
       status: docStatus,
       note: docStatus,
-      imageDataUrl: pendingAdminDocImageData || "",
+      imageDataUrl: pendingAdminDocImageData || (existingIdx >= 0 ? (found.client.documents[existingIdx].imageDataUrl || "") : ""),
       date: new Date().toISOString().slice(0, 10)
-    });
+    };
+
+    if (existingIdx >= 0) {
+      found.client.documents[existingIdx] = newEntry;
+    } else {
+      found.client.documents.push(newEntry);
+    }
 
     pendingAdminDocImageData = "";
     const fileInput = document.getElementById("emcg-adm-doc-image-input");
@@ -4694,7 +4840,7 @@ window.syncDeleteToFirestore = async function (passportKey, clientData) {
     }
 
     listWrap.innerHTML = docs.map((d, idx) => {
-      const name = cleanText(d.title || d.name) || "Document";
+      const name = stripLeadingNumber(d.title || d.name) || "Document";
       const rawSt = cleanText(d.status).toLowerCase();
       const isSucc = rawSt === "successful" || rawSt === "success" || rawSt === "completed" || rawSt === "approved" || rawSt === "verified";
       const stLabel = isSucc ? "Successful" : "Pending";
@@ -4760,6 +4906,7 @@ window.syncDeleteToFirestore = async function (passportKey, clientData) {
         enhanceAdminDocumentPanel();
         const found = findClientByPassport(passport || getActiveAdminPassport());
         if (found && found.client) {
+          fillAdminSummaryInputs(found.client);
           renderAdminVaultItems(found.client);
         }
         return res;
@@ -4830,6 +4977,5 @@ window.syncDeleteToFirestore = async function (passportKey, clientData) {
   }
 })();
 </script>
-
-</body>
+    </body>
 </html>
