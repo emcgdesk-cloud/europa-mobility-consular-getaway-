@@ -5045,18 +5045,73 @@ if (profileBox && !document.getElementById("emcg-open-verify-page-btn")) {
   function renderSummary(d){
     summaryEl.innerHTML=[["Name",d.name],["Passport",d.passport],["Reference",d.reference],["Company",d.company],["Salary",d.salary],["Visa Category",d.visaCategory]].filter(([,v])=>String(v??"").trim()!=="").map(([k,v])=>`<div><strong>${esc(k)}:</strong> ${esc(v)}</div>`).join("");
   }
-  function renderFingers(){
-    fingerGrid.innerHTML="";
-    FINGERS.forEach((name,i)=>{
-      const done=Boolean(fingerLogs[i]);
-      const b=document.createElement("button");
-      b.type="button";
-      b.textContent=done?`✓ ${name}`:`Scan ${name}`;
-      b.style.cssText=`padding:10px;border-radius:9px;border:1px solid ${done?"#10b981":"#cbd5e1"};background:${done?"#d1fae5":"#fff"};color:#0f172a;font-size:12.5px;font-weight:600;cursor:pointer;text-align:left;`;
-      b.onclick=()=>{fingerLogs[i]={finger:name,time:new Date().toISOString()};syncUI();};
-      fingerGrid.appendChild(b);
+ function renderFingers() {
+  fingerGrid.innerHTML = "";
+  fingerGrid.style.display = "grid";
+  fingerGrid.style.gridTemplateColumns = "repeat(2, minmax(0, 1fr))";
+  fingerGrid.style.gap = "10px";
+
+  const fpSvg = (stroke, scanning) => `
+    <div style="position:relative;width:52px;height:60px;margin:0 auto 6px;display:flex;align-items:center;justify-content:center;">
+      <svg viewBox="0 0 64 72" width="52" height="60" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M14 4H4V14M50 4H60V14M14 68H4V58M50 68H60V58" stroke="${stroke}" stroke-width="2.5" stroke-linecap="round"/>
+        <path d="M18 36C18 22 25 14 32 14C39 14 46 22 46 36C46 47 43 55 39 60" stroke="${stroke}" stroke-width="2" stroke-linecap="round"/>
+        <path d="M23 36C23 25 27 19 32 19C37 19 41 25 41 36C41 45 39 51 35 56" stroke="${stroke}" stroke-width="2" stroke-linecap="round"/>
+        <path d="M28 36C28 29 30 25 32 25C34 25 36 29 36 36C36 42 35 46 32 50" stroke="${stroke}" stroke-width="2" stroke-linecap="round"/>
+        <path d="M14 44C16 51 19 56 23 60M49 44C48 49 46 53 44 56" stroke="${stroke}" stroke-width="1.8" stroke-linecap="round" stroke-dasharray="4 3"/>
+      </svg>
+      ${scanning ? `<div style="position:absolute;left:4px;right:4px;top:50%;height:2px;background:#38bdf8;box-shadow:0 0 10px #22d3ee;"></div>` : ""}
+    </div>
+  `;
+
+  FINGERS.forEach((name, i) => {
+    const rec = fingerLogs[name];
+    const done = Boolean(rec);
+    const btn = document.createElement("button");
+    btn.type = "button";
+
+    const paint = (state, pct = 0) => {
+      if (state === "done") {
+        btn.style.cssText = "padding:12px 8px;border-radius:12px;border:1.5px solid #16a34a;background:#0f172a;color:#dcfce7;font-weight:700;touch-action:none;user-select:none;text-align:center;";
+        btn.innerHTML = `${fpSvg("#22c55e", false)}<div style="font-size:12px;color:#4ade80;">✓ ${name}</div><div style="font-size:10px;color:#86efac;">Verified</div>`;
+      } else if (state === "scan") {
+        btn.style.cssText = "padding:12px 8px;border-radius:12px;border:1.5px solid #22d3ee;background:#090d16;color:#e0f2fe;font-weight:700;touch-action:none;user-select:none;text-align:center;box-shadow:0 0 14px rgba(34,211,238,.35);";
+        btn.innerHTML = `${fpSvg("#22d3ee", true)}<div style="font-size:12px;color:#67e8f9;">Scanning...</div><div style="width:100%;height:4px;background:#1e293b;border-radius:999px;overflow:hidden;margin-top:6px;"><div style="width:${pct}%;height:100%;background:#22d3ee;"></div></div>`;
+      } else {
+        btn.style.cssText = "padding:12px 8px;border-radius:12px;border:1.5px solid #1e293b;background:#111827;color:#e2e8f0;font-weight:600;touch-action:none;user-select:none;text-align:center;";
+        btn.innerHTML = `${fpSvg("#22d3ee", false)}<div style="font-size:12px;">${name}</div><div style="font-size:10px;color:#94a3b8;">Hold 2.2s</div>`;
+      }
+    };
+
+    paint(done ? "done" : "idle");
+
+    let timer = null, iv = null;
+    const stop = () => {
+      clearTimeout(timer); clearInterval(iv);
+      timer = iv = null;
+      if (!fingerLogs[name]) paint("idle");
+    };
+
+    btn.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      if (fingerLogs[name]) return;
+      const t0 = Date.now(), dur = 2200;
+      paint("scan", 6);
+      iv = setInterval(() => {
+        paint("scan", Math.min(100, Math.round(((Date.now() - t0) / dur) * 100)));
+      }, 80);
+      timer = setTimeout(() => {
+        clearInterval(iv); iv = null;
+        fingerLogs[name] = { finger: name, index: i + 1, status: "Verified (Hold Scan)", time: new Date().toISOString() };
+        syncUI();
+      }, dur);
     });
-  }
+
+    ["pointerup", "pointercancel", "pointerleave"].forEach((ev) => btn.addEventListener(ev, stop));
+    fingerGrid.appendChild(btn);
+  });
+}
+
   function syncUI(){
     const c=Object.keys(fingerLogs).length;
     fingerText.textContent=`${c} / 10 Completed`;
