@@ -5093,28 +5093,6 @@ if (profileBox && !document.getElementById("emcg-open-verify-page-btn")) {
   };
 })();
 </script>
-<script>
-window.onEmcgVerificationConfirmed = async function (report) {
-  try {
-    const passKey = report?.client?.passport || (typeof activeVaultPassport === "string" ? activeVaultPassport : "");
-    const found = (typeof findClientByPassport === "function" && passKey) ? findClientByPassport(passKey) : null;
-    if (found && found.client) {
-      found.client.verificationReport = {
-        reportId: report.reportId,
-        status: report.status,
-        verifiedAt: report.verifiedAt,
-        fingersCount: report.fingersCount,
-        selfieVerified: Boolean(report.selfieVerified)
-      };
-      if (typeof persistDB === "function") {
-        await persistDB();
-      }
-    }
-  } catch (err) {
-    console.warn("Verification report persist skipped:", err);
-  }
-};
-</script>
 
 </body>
 </html>
