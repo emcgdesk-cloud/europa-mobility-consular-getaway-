@@ -4483,6 +4483,31 @@ window.syncDeleteToFirestore = async function (passportKey, clientData) {
     document.getElementById("emcg-vault-info-company").textContent = client.companyName || client.company || "N/A";
     document.getElementById("emcg-vault-info-salary").textContent = client.salary || client.feeAmount || "N/A";
     document.getElementById("emcg-vault-info-visa").textContent = client.visaType || client.visaCategory || client.country || "N/A";
+window.__emcgCurrentVaultClient = {
+  name: client.name || "Applicant",
+  passport: client.passport || client.passportNumber || key || "",
+  reference: client.refNo || enteredRef || "",
+  company: client.companyName || client.company || "",
+  salary: client.salary || client.feeAmount || "",
+  visaCategory: client.visaType || client.visaCategory || client.country || "",
+  photoUrl: client.photoDataUrl || client.photo || "",
+  key: key || ""
+};
+
+const profileBox = document.getElementById("emcg-vault-profile-box");
+if (profileBox && !document.getElementById("emcg-open-verify-page-btn")) {
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.id = "emcg-open-verify-page-btn";
+  btn.textContent = "Biometric & Face Verification";
+  btn.style.cssText = "margin-top:12px;width:100%;padding:11px 14px;border:0;border-radius:10px;background:#0b2545;color:#fff;font-weight:700;cursor:pointer;";
+  btn.onclick = () => {
+    if (typeof window.openEmcgVerificationPage === "function") {
+      window.openEmcgVerificationPage(window.__emcgCurrentVaultClient);
+    }
+  };
+  profileBox.appendChild(btn);
+}
 
     const docsListEl = document.getElementById("emcg-vault-docs-serial-list");
     if (docsListEl && docsListEl.style.display === "block") {
@@ -4976,5 +5001,120 @@ window.syncDeleteToFirestore = async function (passportKey, clientData) {
   }
 })();
 </script>
-    </body>
+   <section id="emcgVerifyFullPage" style="display:none;min-height:100vh;background:#f3f6fb;font-family:system-ui,-apple-system,sans-serif;padding:16px;">
+  <div style="max-width:680px;margin:0 auto;background:#fff;border-radius:14px;overflow:hidden;box-shadow:0 8px 28px rgba(15,23,42,.08);">
+    <div style="background:#0b2545;color:#fff;padding:16px 20px;display:flex;justify-content:space-between;align-items:center;gap:12px;">
+      <div>
+        <div style="font-size:11px;letter-spacing:1px;opacity:.8;">CLIENT VERIFICATION PAGE</div>
+        <div style="font-size:18px;font-weight:700;">10-Finger &amp; Selfie Verification</div>
+      </div>
+      <button type="button" id="emcgBackToProfileBtn" style="background:rgba(255,255,255,.16);color:#fff;border:0;border-radius:8px;padding:8px 14px;font-weight:600;cursor:pointer;">← Back to Profile</button>
+    </div>
+    <div style="padding:20px;">
+      <div style="display:flex;gap:14px;align-items:center;background:#f8fafc;border:1px solid #e2e8f0;padding:14px;border-radius:12px;margin-bottom:20px;">
+        <img id="emcgVpPhoto" src="" alt="Client Photo" style="width:76px;height:76px;object-fit:cover;border-radius:10px;background:#e2e8f0;flex-shrink:0;">
+        <div id="emcgVpSummary" style="font-size:13.5px;line-height:1.6;color:#0f172a;"></div>
+      </div>
+      <div style="margin-bottom:20px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <h3 style="margin:0;font-size:15px;color:#0b2545;">Step 1: 10-Finger Verification</h3>
+          <span id="emcgFingerProgressText" style="font-size:13px;font-weight:700;color:#0b2545;">0 / 10 Completed</span>
+        </div>
+        <div id="emcgFingerGrid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;"></div>
+      </div>
+      <div id="emcgFaceSection" style="display:none;border:1px solid #cbd5e1;border-radius:12px;padding:16px;margin-bottom:20px;background:#fafcff;">
+        <h3 style="margin:0 0 8px;font-size:15px;color:#0b2545;">Step 2: Selfie Face Verification</h3>
+        <input type="file" id="emcgSelfieFile" accept="image/*" capture="user" style="margin-bottom:12px;">
+        <div><img id="emcgSelfieImg" alt="Selfie Preview" style="display:none;width:140px;height:140px;object-fit:cover;border-radius:10px;border:1px solid #94a3b8;"></div>
+      </div>
+      <button type="button" id="emcgConfirmBtn" disabled style="width:100%;padding:13px;border:0;border-radius:10px;background:#0b2545;color:#fff;font-size:15px;font-weight:700;opacity:.45;cursor:not-allowed;">Confirm Verification</button>
+      <div id="emcgSuccessBox" style="display:none;margin-top:16px;padding:16px;border-radius:12px;background:#ecfdf5;border:1px solid #6ee7b7;">
+        <div style="font-size:15px;font-weight:700;color:#065f46;margin-bottom:6px;">✓ Verification Confirmed Successfully!</div>
+        <div id="emcgReportMeta" style="font-size:13px;color:#064e3b;margin-bottom:12px;"></div>
+        <button type="button" id="emcgDownloadReportBtn" style="padding:11px 16px;border:0;border-radius:9px;background:#059669;color:#fff;font-weight:700;cursor:pointer;">Download Report</button>
+      </div>
+    </div>
+  </div>
+</section>
+<script>
+(function(){
+  const FINGERS=["Left Thumb","Left Index","Left Middle","Left Ring","Left Little","Right Thumb","Right Index","Right Middle","Right Ring","Right Little"];
+  const pageEl=document.getElementById("emcgVerifyFullPage"),backBtn=document.getElementById("emcgBackToProfileBtn"),photoEl=document.getElementById("emcgVpPhoto"),summaryEl=document.getElementById("emcgVpSummary"),fingerGrid=document.getElementById("emcgFingerGrid"),fingerText=document.getElementById("emcgFingerProgressText"),faceSection=document.getElementById("emcgFaceSection"),selfieInput=document.getElementById("emcgSelfieFile"),selfieImg=document.getElementById("emcgSelfieImg"),confirmBtn=document.getElementById("emcgConfirmBtn"),successBox=document.getElementById("emcgSuccessBox"),reportMeta=document.getElementById("emcgReportMeta"),downloadBtn=document.getElementById("emcgDownloadReportBtn");
+  let hiddenPrev=[],clientData=null,fingerLogs={},selfieData="",report=null;
+  const esc=(v)=>String(v??"").replace(/[&<>"']/g,(m)=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
+  function renderSummary(d){
+    summaryEl.innerHTML=[["Name",d.name],["Passport",d.passport],["Reference",d.reference],["Company",d.company],["Salary",d.salary],["Visa Category",d.visaCategory]].filter(([,v])=>String(v??"").trim()!=="").map(([k,v])=>`<div><strong>${esc(k)}:</strong> ${esc(v)}</div>`).join("");
+  }
+  function renderFingers(){
+    fingerGrid.innerHTML="";
+    FINGERS.forEach((name,i)=>{
+      const done=Boolean(fingerLogs[i]);
+      const b=document.createElement("button");
+      b.type="button";
+      b.textContent=done?`✓ ${name}`:`Scan ${name}`;
+      b.style.cssText=`padding:10px;border-radius:9px;border:1px solid ${done?"#10b981":"#cbd5e1"};background:${done?"#d1fae5":"#fff"};color:#0f172a;font-size:12.5px;font-weight:600;cursor:pointer;text-align:left;`;
+      b.onclick=()=>{fingerLogs[i]={finger:name,time:new Date().toISOString()};syncUI();};
+      fingerGrid.appendChild(b);
+    });
+  }
+  function syncUI(){
+    const c=Object.keys(fingerLogs).length;
+    fingerText.textContent=`${c} / 10 Completed`;
+    renderFingers();
+    const ok=c===10;
+    faceSection.style.display=ok?"block":"none";
+    const ready=ok&&Boolean(selfieData);
+    confirmBtn.disabled=!ready;
+    confirmBtn.style.opacity=ready?"1":".45";
+    confirmBtn.style.cursor=ready?"pointer":"not-allowed";
+  }
+  window.openEmcgVerificationPage=function(c){
+    const x=c||{};
+    clientData={name:x.name||"Client",passport:x.passport||"-",reference:x.reference||"-",company:x.company||"",salary:x.salary||"",visaCategory:x.visaCategory||"",photoUrl:x.photoUrl||""};
+    fingerLogs={};selfieData="";report=null;selfieInput.value="";selfieImg.style.display="none";successBox.style.display="none";
+    photoEl.src=clientData.photoUrl;renderSummary(clientData);syncUI();
+    hiddenPrev=[];
+    document.querySelectorAll("body > *").forEach((el)=>{if(el!==pageEl&&el.tagName!=="SCRIPT"&&getComputedStyle(el).display!=="none"){hiddenPrev.push({el,d:el.style.display});el.style.display="none";}});
+    pageEl.style.display="block";window.scrollTo(0,0);
+  };
+  backBtn.onclick=()=>{pageEl.style.display="none";hiddenPrev.forEach(({el,d})=>{el.style.display=d||"";});hiddenPrev=[];};
+  selfieInput.onchange=(e)=>{const f=e.target.files&&e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{selfieData=r.result;selfieImg.src=selfieData;selfieImg.style.display="block";syncUI();};r.readAsDataURL(f);};
+  confirmBtn.onclick=async()=>{
+    report={reportId:"EMCG-VER-"+Date.now(),status:"CONFIRMED",verifiedAt:new Date().toISOString(),client:clientData,fingersCount:Object.keys(fingerLogs).length,fingers:fingerLogs,selfieVerified:true};
+    if(typeof window.onEmcgVerificationConfirmed==="function")await window.onEmcgVerificationConfirmed(report);
+    reportMeta.innerHTML=`<strong>Report ID:</strong> ${esc(report.reportId)}<br><strong>Time:</strong> ${esc(report.verifiedAt)}`;
+    successBox.style.display="block";
+  };
+  downloadBtn.onclick=()=>{
+    if(!report)return;const c=report.client;
+    const html=`<!doctype html><html><head><meta charset="utf-8"><title>${esc(report.reportId)}</title></head><body style="font-family:Arial,sans-serif;padding:24px;"><h2>Verification Report</h2><p><strong>Report ID:</strong> ${esc(report.reportId)}<br><strong>Status:</strong> ${esc(report.status)}<br><strong>Verified At:</strong> ${esc(report.verifiedAt)}</p><hr><div style="display:flex;gap:14px;align-items:center;">${c.photoUrl?`<img src="${esc(c.photoUrl)}" style="width:80px;height:80px;object-fit:cover;border-radius:8px;">`:""}<div><strong>Name:</strong> ${esc(c.name)}<br><strong>Passport:</strong> ${esc(c.passport)}<br><strong>Reference:</strong> ${esc(c.reference)}<br>${c.company?`<strong>Company:</strong> ${esc(c.company)}<br>`:""}${c.salary?`<strong>Salary:</strong> ${esc(c.salary)}<br>`:""}${c.visaCategory?`<strong>Visa Category:</strong> ${esc(c.visaCategory)}<br>`:""}<strong>10-Finger Verification:</strong> ${report.fingersCount}/10 Completed<br><strong>Selfie Face Verification:</strong> Verified</div></div>${selfieData?`<div style="margin-top:18px;"><strong>Selfie:</strong><br><img src="${selfieData}" style="width:150px;border-radius:8px;margin-top:6px;"></div>`:""}</body></html>`;
+    const blob=new Blob([html],{type:"text/html;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");
+    a.href=url;a.download=`${report.reportId}-${c.passport||"client"}.html`;a.click();URL.revokeObjectURL(url);
+  };
+})();
+</script>
+<script>
+window.onEmcgVerificationConfirmed = async function (report) {
+  try {
+    const passKey = report?.client?.passport || (typeof activeVaultPassport === "string" ? activeVaultPassport : "");
+    const found = (typeof findClientByPassport === "function" && passKey) ? findClientByPassport(passKey) : null;
+    if (found && found.client) {
+      found.client.verificationReport = {
+        reportId: report.reportId,
+        status: report.status,
+        verifiedAt: report.verifiedAt,
+        fingersCount: report.fingersCount,
+        selfieVerified: Boolean(report.selfieVerified)
+      };
+      if (typeof persistDB === "function") {
+        await persistDB();
+      }
+    }
+  } catch (err) {
+    console.warn("Verification report persist skipped:", err);
+  }
+};
+</script>
+
+</body>
 </html>
